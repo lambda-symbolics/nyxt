@@ -27,6 +27,8 @@
 (defconstant +eintr+ 4)
 #+linux
 (defconstant +eagain+ 11)
+#-linux
+(defconstant +eagain+ 35)
 #+darwin
 (defconstant +posix-spawn-setsigdef+ #x0004)
 #+darwin
@@ -50,7 +52,8 @@
   "Return the current thread's errno."
   (cffi:mem-ref (cffi:foreign-funcall
                  #+linux "__errno_location"
-                 #+darwin "__error"
+                 #+(or darwin freebsd) "__error"
+                 #+(or netbsd openbsd) "__errno"
                  :pointer)
                 :int))
 
@@ -298,7 +301,7 @@ This runs in the forked child. It does not return."
 (defun again-errno-p (err)
   "Return whether ERR means the caller should wait and retry."
   (or (= err +eintr+)
-      (= err #+linux +eagain+ #+darwin 35)))
+      (= err +eagain+)))
 
 (defun write-fd (fd octets)
   "Write OCTETS to FD. Return how many bytes were written, or NIL on error.
