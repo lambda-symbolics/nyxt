@@ -439,14 +439,17 @@ Set `*connection*' and start the threads that handle the messages of Firefox."
     (when *exit-requested-p*
       (return-from request-exit nil))
     (setf *exit-requested-p* t))
-  (bt:make-thread
-   (lambda ()
-     (ignore-errors (nyxt:quit))
-     (when (and (process browser) (sb-ext:process-alive-p (process browser)))
-       (sleep 5)
-       (when (sb-ext:process-alive-p (process browser))
-         (ignore-errors (sb-ext:process-kill (process browser) sb-unix:sigterm)))))
-   :name "nyxt gecko shutdown"))
+  ;; Read the process first. `nyxt:quit' removes the renderer classes from
+  ;; BROWSER.
+  (let ((process (process browser)))
+    (bt:make-thread
+     (lambda ()
+       (ignore-errors (nyxt:quit))
+       (when (and process (sb-ext:process-alive-p process))
+         (sleep 5)
+         (when (sb-ext:process-alive-p process)
+           (ignore-errors (sb-ext:process-kill process sb-unix:sigterm)))))
+     :name "nyxt gecko shutdown")))
 
 (defun install-exit-signals (browser)
   "Quit Nyxt and Firefox when the process receives SIGINT or SIGTERM."
