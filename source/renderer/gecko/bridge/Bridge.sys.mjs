@@ -700,7 +700,16 @@ export const NyxtBridge = {
     if (!handle) {
       return;
     }
-    this.button(win, event, handle, BUTTONS[event.button] ?? event.button + 1);
+    const button = BUTTONS[event.button] ?? event.button + 1;
+    if (button === 1 && !(event.shiftKey || event.ctrlKey || event.altKey
+                          || event.metaKey)) {
+      // A plain left press is not bound by default. It is sent to Nyxt
+      // without a wait, because the release of a fast click would arrive
+      // inside the wait and reach the page before the press.
+      this.button(win, event, handle, button, "button", false);
+      return;
+    }
+    this.button(win, event, handle, button);
   },
 
   onWheel(win, event) {
@@ -730,9 +739,13 @@ export const NyxtBridge = {
     this.button(win, event, handle, button, "scroll");
   },
 
-  button(win, event, handle, button, op = "button") {
+  /**
+   * Send a button press to Nyxt. If WAIT is true, prevent the default action
+   * of EVENT if Nyxt consumes the press.
+   */
+  button(win, event, handle, button, op = "button", wait = true) {
     const rect = event.originalTarget.getBoundingClientRect();
-    const consumed = this.requestSync({
+    const message = {
       op,
       buffer: handle,
       window: this.windowHandles.get(win),
@@ -740,7 +753,14 @@ export const NyxtBridge = {
       x: event.clientX - rect.left,
       y: event.clientY - rect.top,
       ...this.modifiers(event),
-    }, INPUT_TIMEOUT_MS);
+    };
+    if (!wait) {
+      if (this.connection?.open) {
+        this.connection.send({ id: this.nextId++, ...message });
+      }
+      return;
+    }
+    const consumed = this.requestSync(message, INPUT_TIMEOUT_MS);
     if (consumed) {
       event.preventDefault();
       event.stopImmediatePropagation();
