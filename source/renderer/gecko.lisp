@@ -2,9 +2,9 @@
 ;;;; SPDX-License-Identifier: BSD-3-Clause
 
 (nyxt:define-package :nyxt/renderer/gecko
-  (:documentation "A renderer that drives Firefox over a Unix socket.
-Firefox loads the bridge in source/renderer/gecko/bridge. A Nyxt window is a
-Firefox window. A page buffer is a Firefox tab. The status, message and prompt
+  (:documentation "A renderer that controls Firefox over a Unix socket.
+Firefox loads the bridge in source/renderer/gecko/bridge. Nyxt windows are
+Firefox windows. Page buffers are Firefox tabs. The status, message and prompt
 buffers are browser elements under the page of their window."))
 (in-package :nyxt/renderer/gecko)
 
@@ -64,8 +64,9 @@ buffers are browser elements under the page of their window."))
 
 (defun write-json (value stream)
   "Write VALUE to STREAM as JSON.
-T is true and :FALSE is false. NIL and :NULL are null. A property list with
-keyword keys is an object. Other lists and vectors are arrays."
+T is written as true and :FALSE as false. NIL and :NULL are written as null.
+Property lists that have keyword keys are written as objects. Other lists and
+vectors are written as arrays."
   (cond
     ((eq value t) (write-string "true" stream))
     ((eq value :false) (write-string "false" stream))
@@ -97,7 +98,7 @@ keyword keys is an object. Other lists and vectors are arrays."
 
 (defun field (message name)
   "Return the value of the field NAME of MESSAGE, a decoded JSON object.
-A JSON null is returned as NIL."
+JSON null values are returned as NIL."
   (let ((value (gethash name message)))
     (if (eq value :null) nil value)))
 
@@ -110,7 +111,8 @@ A JSON null is returned as NIL."
   (:documentation "The condition signalled when a request to Firefox fails."))
 
 (defstruct (waiter (:constructor make-waiter ()))
-  "A request that waits for the answer of Firefox."
+  "The state of a request to Firefox.
+A thread waits on it until the answer arrives."
   (lock (bt:make-lock "nyxt-gecko waiter"))
   (condition (bt:make-condition-variable))
   (done-p nil)
@@ -133,10 +135,11 @@ A JSON null is returned as NIL."
   "The connection to Firefox, or NIL before Firefox connects.")
 
 (defvar *call-timeout* 10
-  "The number of seconds that a request waits for the answer of Firefox.")
+  "The number of seconds that `call' waits for the answer of Firefox.")
 
 (defvar *events* (lparallel.queue:make-queue)
-  "The queue of events sent by Firefox. One thread handles them in order.")
+  "The queue of events sent by Firefox.
+The events are handled in order by a single thread.")
 
 (defvar *inputs* (lparallel.queue:make-queue)
   "The queue of key, button and scroll requests sent by Firefox.")
@@ -214,7 +217,7 @@ within TIMEOUT seconds."
         (log:debug "~(~a~) failed: ~a" op condition)))))
 
 (defun finish-waiter (waiter &key value error)
-  "Wake the thread that waits on WAITER with VALUE or ERROR."
+  "Store VALUE and ERROR in WAITER. Wake the thread that waits on WAITER."
   (bt:with-lock-held ((waiter-lock waiter))
     (setf (waiter-value waiter) value
           (waiter-error waiter) error
@@ -222,7 +225,7 @@ within TIMEOUT seconds."
     (bt:condition-notify (waiter-condition waiter))))
 
 (defun answer (connection id value)
-  "Answer the request ID of Firefox with VALUE."
+  "Send VALUE over CONNECTION as the answer to the request ID of Firefox."
   (handler-case (send-message connection (list :reply id :value value))
     (gecko-error (condition)
       (log:debug "Cannot answer request ~a: ~a" id condition))))
@@ -256,14 +259,14 @@ within TIMEOUT seconds."
                  unless (uiop:emptyp line)
                    do (handler-case (receive connection (njson:decode line))
                         (error (condition)
-                          (log:warn "Cannot handle a message of Firefox: ~a" condition))))
+                          (log:warn "Cannot handle a message from Firefox: ~a" condition))))
          (error (condition)
            (log:warn "The connection to Firefox failed: ~a" condition)))
     (connection-closed connection)))
 
 (defun connection-closed (connection)
   "Mark CONNECTION as closed and fail the requests that wait for an answer.
-Quit Nyxt if it still runs."
+Quit Nyxt if it is still running."
   (bt:with-lock-held ((connection-write-lock connection))
     (setf (connection-open-p connection) nil))
   (let ((waiters (bt:with-lock-held ((connection-waiters-lock connection))
@@ -283,7 +286,7 @@ Quit Nyxt if it still runs."
 
 (defvar *buffers* (make-hash-table :test 'equal :synchronized t)
   "A table of Nyxt buffers associated with their handles in the bridge.
-The handle of a prompt view is associated with its window.")
+The handles of prompt views are associated with their windows.")
 
 (defvar *windows* (make-hash-table :test 'equal :synchronized t)
   "A table of Nyxt windows associated with their handles in the bridge.")
@@ -298,7 +301,8 @@ The next window is made for that Firefox window instead of a new one.")
 
 (defun handle-buffer (handle)
   "Return the buffer associated with HANDLE.
-For the handle of a prompt view, return the current prompt buffer of its window."
+If HANDLE belongs to a prompt view, return the current prompt buffer of the
+window of that view."
   (let ((object (and handle (gethash handle *buffers*))))
     (if (typep object 'window)
         (current-prompt-buffer object)
@@ -316,7 +320,7 @@ For the handle of a prompt view, return the current prompt buffer of its window.
     (or (uiop:getenv "NYXT_GECKO_FIREFOX")
         "/usr/local/lib/nyxt-gecko/firefox")
     :type string
-    :documentation "The Firefox executable with the bridge installed.
+    :documentation "The path of the Firefox executable that has the bridge installed.
 The default is the value of the environment variable NYXT_GECKO_FIREFOX if it
 is set.")
    (firefox-arguments
@@ -330,7 +334,7 @@ is set.")
    (firefox-log
     (uiop:xdg-data-home "nyxt/gecko.log")
     :type pathname
-    :documentation "The file that receives the output of Firefox.")
+    :documentation "The file that the output of Firefox is written to.")
    (startup-timeout
     60
     :type integer
@@ -352,7 +356,8 @@ is set.")
           (sb-unix:unix-getpid)))
 
 (defun launch-firefox (browser path)
-  "Start Firefox for BROWSER and tell the bridge to connect to PATH."
+  "Start Firefox for BROWSER.
+Pass PATH to the bridge in the environment variable NYXT_GECKO_SOCKET."
   (let ((profile (profile-directory browser))
         (log (firefox-log browser)))
     (ensure-directories-exist profile :mode #o700)
@@ -401,8 +406,9 @@ is set.")
                                        :name "Firefox output"))))
 
 (defun connect-firefox (browser)
-  "Start Firefox for BROWSER and wait for its first window.
-Set `*connection*' and start the threads that handle the messages of Firefox."
+  "Start Firefox for BROWSER and wait until the first Firefox window has started.
+Set `*connection*' and start the threads that handle the messages of Firefox.
+Return the connection."
   (let ((path (socket-path))
         (server (make-instance 'sb-bsd-sockets:local-socket :type :stream)))
     (uiop:delete-file-if-exists path)
@@ -426,7 +432,8 @@ Set `*connection*' and start the threads that handle the messages of Firefox."
              (bt:make-thread (lambda () (handle-inputs connection))
                              :name "nyxt gecko input")
              connection))
-      ;; Only one connection is accepted. Nobody else can connect afterwards.
+      ;; Only one connection is accepted. The socket is closed and deleted
+      ;; afterwards.
       (ignore-errors (sb-bsd-sockets:socket-close server))
       (uiop:delete-file-if-exists path))))
 
@@ -434,13 +441,15 @@ Set `*connection*' and start the threads that handle the messages of Firefox."
 (defvar *exit-requested-p* nil)
 
 (defun request-exit (browser)
-  "Quit Nyxt from a new thread, then stop Firefox if it still runs."
+  "Quit Nyxt in a new thread.
+Then stop Firefox with SIGTERM if it is still running 5 seconds later. Do
+nothing if an exit was already requested."
   (bt:with-lock-held (*exit-lock*)
     (when *exit-requested-p*
       (return-from request-exit nil))
     (setf *exit-requested-p* t))
-  ;; Read the process first. `nyxt:quit' removes the renderer classes from
-  ;; BROWSER.
+  ;; Read the process before quitting, because `nyxt:quit' removes the
+  ;; renderer classes from BROWSER.
   (let ((process (process browser)))
     (bt:make-thread
      (lambda ()
@@ -452,7 +461,7 @@ Set `*connection*' and start the threads that handle the messages of Firefox."
      :name "nyxt gecko shutdown")))
 
 (defun install-exit-signals (browser)
-  "Quit Nyxt and Firefox when the process receives SIGINT or SIGTERM."
+  "Install handlers for SIGINT and SIGTERM that quit Nyxt and Firefox."
   (flet ((shutdown (&rest ignored)
            (declare (ignore ignored))
            (request-exit browser)))
@@ -535,8 +544,8 @@ The content is produced by the callback of the scheme of URL."
       :alt "meta"
       :meta "super")
     :type list
-    :documentation "A map between the modifier keys of Firefox and those of Nyxt.
-Modifier keys can be remapped by changing the value.")
+    :documentation "A property list that maps the modifier keys of Firefox to the
+modifier names of Nyxt. Modifier keys can be remapped by changing the value.")
    (set-height
     nil
     :type (or null integer)
@@ -571,7 +580,7 @@ Return DEFAULT if BUFFER has no handle."
 
 (defmacro with-page ((handle buffer &optional default) &body body)
   "Run BODY with HANDLE bound to the handle of BUFFER.
-Make the Firefox tab of a live page buffer that has none.
+If BUFFER is a live page buffer without a Firefox tab, make the tab first.
 Return DEFAULT if BUFFER has no handle afterwards."
   `(let ((,handle (ensure-handle ,buffer)))
      (if ,handle
@@ -584,17 +593,18 @@ Return DEFAULT if BUFFER has no handle afterwards."
         (gethash handle *buffers*) buffer))
 
 (defun buffer-handle-name (buffer)
-  "Return the handle that Nyxt chooses for BUFFER."
+  "Return the bridge handle for BUFFER. The handle is made from the ID of BUFFER."
   (format nil "n~a" (id buffer)))
 
 (defvar *page-lock* (bt:make-recursive-lock "nyxt-gecko page")
-  "The lock held while the tab of a page buffer is made.")
+  "The lock that is held while the tab of a page buffer is made.")
 
 (defun ensure-handle (buffer)
   "Return the handle of BUFFER.
-Make the Firefox tab of BUFFER if it is a live page buffer without one.
+If BUFFER is a live page buffer without a tab, make a Firefox tab for it first.
 Buffers that are not in the browser, such as the placeholder buffer of a new
-window, do not get a tab."
+window, do not get a tab. Return NIL if BUFFER has no tab and no tab can be
+made."
   (or (handle buffer)
       (when (and (page-buffer-p buffer)
                  *browser*
@@ -640,11 +650,11 @@ KIND is \"status\" or \"message\"."
        (when-let ((window (window buffer)))
          (setf (handle buffer) (prompt-view window))))
       ((or status-buffer message-buffer)
-       ;; These are made with their window.
+       ;; The views of these buffers are made together with their window.
        nil)
       (t
-       ;; A tab opened by Firefox becomes this buffer. Other page buffers get
-       ;; a tab when they first need one.
+       ;; If Firefox opened a tab for this buffer, associate the buffer with
+       ;; that tab. Other page buffers get a tab later in `ensure-handle'.
        (when-let ((adopted (shiftf *adopted-buffer* nil)))
          (register-buffer buffer adopted)))))
   buffer)
@@ -656,7 +666,8 @@ KIND is \"status\" or \"message\"."
     (call* :buffer-delete :buffer handle)))
 
 (defmethod ffi-buffer-delete ((buffer prompt-buffer))
-  ;; The prompt view stays in the window for the next prompt.
+  ;; The prompt view is kept for the next prompt of the window. It is hidden
+  ;; by setting the height to 0 if no prompt is active.
   (when (and (window buffer)
              (not (nyxt::active-prompt-buffers (window buffer))))
     (setf (ffi-height buffer) 0)))
@@ -694,8 +705,10 @@ KIND is \"status\" or \"message\"."
     (call* :buffer-forward :buffer handle)))
 
 (defun javascript-with-parenscript-register (javascript)
-  "Declare the register that Parenscript assigns if a call returns one value.
-A strict-mode evaluation throws if that assignment is the first use of the name."
+  "Return JAVASCRIPT preceded by a declaration of __PS_MV_REG.
+Code generated by Parenscript assigns that variable if a call returns one value.
+In strict mode, the assignment throws an error if it is the first use of the
+variable."
   (uiop:strcat "var __PS_MV_REG;" javascript))
 
 (defmethod ffi-buffer-evaluate-javascript ((buffer gecko-buffer) javascript
@@ -822,13 +835,13 @@ A strict-mode evaluation throws if that assignment is the first use of the name.
     :documentation "The identifier of the style element of this style in pages."))
   (:export-class-name-p t)
   (:export-accessor-names-p t)
-  (:documentation "A user style sheet. It is inserted after a page is loaded."))
+  (:documentation "A user style sheet. It is inserted into pages after they are loaded."))
 
 (define-class gecko-user-script ()
   ()
   (:export-class-name-p t)
   (:export-accessor-names-p t)
-  (:documentation "A user script. It runs in the page world after a page is loaded."))
+  (:documentation "A user script. It is run in the page world after pages are loaded."))
 
 (defun insert-style (buffer style)
   "Insert the code of STYLE into the page of BUFFER."
@@ -852,7 +865,10 @@ A strict-mode evaluation throws if that assignment is the first use of the name.
            (cl-json:encode-json-to-string (element-id style)))))
 
 (defun user-script-body (script)
-  "Wrap the code of SCRIPT so that its include and exclude patterns are honored."
+  "Return the code of SCRIPT wrapped in a function.
+The function only runs the code if the URL of the page matches an include
+pattern of SCRIPT and no exclude pattern. If SCRIPT has no include patterns,
+all HTTP and HTTPS URLs match."
   (let ((include (or (nyxt/mode/user-script:include script)
                      '("http://*/*" "https://*/*")))
         (exclude (nyxt/mode/user-script:exclude script))
@@ -909,7 +925,8 @@ if (exclude.some(match)) return;
   (:documentation "The download class of the Gecko renderer."))
 
 (defun download-status-keyword (state)
-  "Return the Nyxt download status of the bridge download STATE."
+  "Return the Nyxt download status that corresponds to STATE.
+STATE is the state of a download in the bridge."
   (match state
     ("completed" :finished)
     ("progressing" :loading)
@@ -917,7 +934,8 @@ if (exclude.some(match)) return;
     ("interrupted" :failed)))
 
 (defun update-download (message)
-  "Update the Nyxt download described by MESSAGE, a download event."
+  "Update the Nyxt download described by MESSAGE, a download event.
+Make the download if it does not exist yet."
   (when *browser*
     (let* ((id (field message "id"))
            (download (find id (downloads *browser*)
@@ -953,7 +971,7 @@ if (exclude.some(match)) return;
     nil
     :type (or null string)
     :export nil
-    :documentation "The handle of the browser element of the prompts of this window.")
+    :documentation "The handle of the browser element that shows the prompts of this window.")
    (shown-p
     nil
     :type boolean
@@ -1015,7 +1033,7 @@ if (exclude.some(match)) return;
   title)
 
 (defun window-size (window)
-  "Return the size of WINDOW as a table with the fields width and height."
+  "Return the size of WINDOW as a hash table that has the fields width and height."
   (with-handle (handle window)
     (call* :window-size :window handle)))
 
@@ -1113,7 +1131,8 @@ Return NIL for modifier keys."
           collect name))
 
 (defun key-press (buffer message)
-  "Handle the key request MESSAGE in BUFFER. Return non-nil if Nyxt consumed it."
+  "Handle the key request MESSAGE in BUFFER.
+Return non-nil if Nyxt consumed the key."
   (when-let ((key-string (message-key-string message)))
     (dispatch-key-press buffer message
                         (keymaps:make-key :value key-string
@@ -1121,7 +1140,8 @@ Return NIL for modifier keys."
                                           :status :pressed))))
 
 (defun button-press (buffer message)
-  "Handle the button request MESSAGE in BUFFER. Return non-nil if Nyxt consumed it."
+  "Handle the button request MESSAGE in BUFFER.
+Return non-nil if Nyxt consumed the button press."
   (dispatch-pointer-press buffer message
                           (keymaps:make-key :value (format nil "button~a"
                                                            (field message "button"))
@@ -1129,7 +1149,8 @@ Return NIL for modifier keys."
                                             :status :pressed)))
 
 (defun scroll (buffer message)
-  "Handle the scroll request MESSAGE in BUFFER. Return non-nil if Nyxt consumed it."
+  "Handle the scroll request MESSAGE in BUFFER.
+Return non-nil if Nyxt consumed the scroll."
   (alex:appendf (key-stack buffer)
                 (list (keymaps:make-key :value (format nil "button~a"
                                                        (field message "button"))
@@ -1147,10 +1168,11 @@ Return NIL for modifier keys."
       (_ nil))))
 
 (defvar *last-input* nil
-  "The last input request of Firefox. It is kept for debugging.")
+  "The last input request from Firefox. It is kept for debugging.")
 
 (defun handle-inputs (connection)
-  "Answer the input requests of Firefox until the connection closes."
+  "Answer the input requests from Firefox over CONNECTION until the connection
+is closed."
   (loop for message = (lparallel.queue:pop-queue *inputs*)
         until (eq message :stop)
         do (setf *last-input* message)
@@ -1166,7 +1188,8 @@ Return NIL for modifier keys."
 ;;; Events
 
 (defmacro buffer-thread (name buffer &body body)
-  "Run BODY in a new thread named NAME if BUFFER is alive."
+  "Run BODY in a new thread named NAME.
+BODY only runs if BUFFER still has a handle and is not dead."
   `(run-thread ,name
      (when (and (handle ,buffer)
                 (not (nyxt::dead-buffer-p ,buffer)))
@@ -1179,7 +1202,8 @@ Return NIL for modifier keys."
       buffer)))
 
 (defun on-hover (buffer url)
-  "Show URL, the link under the pointer in BUFFER, in the message buffer."
+  "Show URL, the link under the pointer in BUFFER, in the message buffer.
+Store URL in the `url-at-point' slot of BUFFER."
   (run-thread "hover"
     (if (uiop:emptyp url)
         (progn
@@ -1192,12 +1216,15 @@ Return NIL for modifier keys."
           (setf (url-at-point buffer) (safe-uri url))))))
 
 (defun adopt-tab (handle url)
-  "Make a Nyxt buffer for the Firefox tab HANDLE that shows URL. Return it."
+  "Make a Nyxt buffer for the Firefox tab HANDLE and return the buffer.
+URL is the address that the tab shows. It is not loaded again."
   (let ((*adopted-buffer* handle))
     (make-buffer :url (safe-uri url) :load-url-p nil)))
 
 (defun on-window-open (message)
-  "Make a Nyxt window for a Firefox window opened by a page or an extension."
+  "Make a Nyxt window for the Firefox window described by MESSAGE.
+MESSAGE is a window-open event. Make buffers for the tabs of that window and
+show the first buffer."
   (let* ((window (let ((*adopted-window* (field message "window")))
                    (window-make *browser*)))
          (buffers (map 'list (lambda (entry)
@@ -1274,7 +1301,7 @@ Return NIL for modifier keys."
        (log:debug "Unknown event from Firefox: ~a" name)))))
 
 (defun handle-events ()
-  "Handle the events of Firefox in order until the connection closes."
+  "Handle the events from Firefox in order until the connection is closed."
   (loop for message = (lparallel.queue:pop-queue *events*)
         until (eq message :stop)
         do (handler-case (handle-event message)

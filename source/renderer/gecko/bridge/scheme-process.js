@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: Atlas Engineer LLC
  * SPDX-License-Identifier: BSD-3-Clause
  *
- * A process script. It registers the URL schemes of Nyxt in each content
- * process. The parent process registers them itself.
+ * A process script that registers the URL schemes of Nyxt in content
+ * processes. The schemes are registered in the parent process by the bridge.
  */
 
 if (Services.appinfo.processType !== Services.appinfo.PROCESS_TYPE_DEFAULT) {

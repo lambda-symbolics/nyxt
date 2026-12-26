@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: Atlas Engineer LLC
  * SPDX-License-Identifier: BSD-3-Clause
  *
- * The style of a Firefox window that shows Nyxt. The Firefox toolbars are
- * hidden. The Nyxt prompt, status and message buffers are at the bottom.
+ * The style sheet of the Firefox windows that show Nyxt. The Firefox toolbars
+ * are hidden. The Nyxt prompt, status and message buffers are at the bottom.
  */
 
 :root[nyxt] #navigator-toolbox,
@@ -23,7 +23,7 @@
   border: none;
 }
 
-/* A page in fullscreen covers the Nyxt buffers too. */
+/* Pages in fullscreen also cover the Nyxt buffers. */
 :root[inDOMFullscreen] #nyxt-bottom {
   display: none !important;
 }
