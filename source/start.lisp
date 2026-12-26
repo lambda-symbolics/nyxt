@@ -239,6 +239,26 @@ Call this after the application system is loaded and before `asdf:make'."
   (pushnew 'reload-relocatable-libraries sb-ext:*init-hooks*)
   *relocatable-foreign-libraries*)
 
+#+(and sbcl netbsd)
+(progn
+  (defun repair-environ-linkage ()
+    "Point the alien linkage entry of environ at the environ variable of the
+executable."
+    ;; A saved image looks up foreign symbols in the reopened shared objects
+    ;; before the runtime. On NetBSD, that lookup finds the environ variable of
+    ;; libc. Its value is NULL, because the executable holds the environ in use.
+    ;; `sb-ext:posix-environ' and `sb-ext:run-program' then fault.
+    (let ((index (gethash (list "environ") (car sb-sys:*linkage-info*)))
+          (address (sb-sys:sap-int
+                    (sb-alien::dlsym sb-sys:*runtime-dlhandle* "environ"))))
+      (when (and index (plusp address))
+        (sb-impl::arch-write-linkage-table-entry index address 1))))
+  ;; The hook must run after `reload-relocatable-libraries', which looks up
+  ;; every foreign symbol again.
+  (setf sb-ext:*init-hooks*
+        (append (remove 'repair-environ-linkage sb-ext:*init-hooks*)
+                (list 'repair-environ-linkage))))
+
 (-> system-ca-file () (values (or null string) &optional))
 (defun system-ca-file ()
   "A PEM CA bundle, or NIL.
