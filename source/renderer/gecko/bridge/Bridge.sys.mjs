@@ -154,6 +154,11 @@ class Connection {
   }
 }
 
+/** Return the window that contains NODE, or null. */
+function windowOf(node) {
+  return node?.ownerDocument?.defaultView ?? null;
+}
+
 export const NyxtBridge = {
   connection: null,
   socketPath: null,
@@ -175,6 +180,18 @@ export const NyxtBridge = {
   internal: 0,
   /** The tab that addTab is about to open for Nyxt. */
   expectTab: false,
+
+  /** The held keys that wait for Nyxt, in the order of arrival. */
+  keyQueue: [],
+
+  /** True while a key waits for the answer of Nyxt. */
+  keyBusy: false,
+
+  /** True while a held key is dispatched again. */
+  replaying: false,
+
+  /** The text input processors of the windows, used to dispatch held keys. */
+  inputProcessors: new WeakMap(),
 
   startup(socketPath) {
     this.socketPath = socketPath;
@@ -316,7 +333,18 @@ export const NyxtBridge = {
       this.connect();
       this.sendEvent("hello", { window: handle });
     } else {
-      this.sendEvent("window-open", { window: handle });
+      // A page or an extension opened this window. Its tabs are buffers.
+      const buffers = [];
+      for (const tab of win.gBrowser.tabs) {
+        tab.removeAttribute("nyxt-unowned");
+        buffers.push({
+          buffer: this.register({
+            kind: "page", tab, browser: tab.linkedBrowser, window: win,
+          }),
+          url: tab.linkedBrowser.currentURI?.spec ?? "about:blank",
+        });
+      }
+      this.sendEvent("window-open", { window: handle, buffers });
     }
   },
 
@@ -532,27 +560,131 @@ export const NyxtBridge = {
     };
   },
 
+  /**
+   * Handle a key press. The key is sent to Nyxt, and the default action of
+   * the key is prevented if Nyxt consumes it.
+   *
+   * A key that arrives while another key waits for Nyxt is held back and
+   * dispatched again later. The wait spins a nested event loop, and the key
+   * that arrives inside it would otherwise act before the key that waits.
+   */
   onKeyDown(win, event) {
-    if (!event.isTrusted || event.defaultPrevented || event.isComposing
-        || MODIFIER_KEYS.has(event.key)) {
+    if (this.replaying || !event.isTrusted || event.defaultPrevented
+        || event.isComposing || MODIFIER_KEYS.has(event.key)) {
       return;
     }
     const handle = this.targetBuffer(win, event);
     if (!handle) {
       return;
     }
-    const consumed = this.requestSync({
-      op: "key",
-      buffer: handle,
-      window: this.windowHandles.get(win),
+    const key = {
       key: event.key,
       code: event.code,
+      keyCode: event.keyCode,
       repeat: event.repeat,
       ...this.modifiers(event),
-    }, INPUT_TIMEOUT_MS);
-    if (consumed) {
+    };
+    if (this.keyBusy || this.keyQueue.length) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      this.keyQueue.push({ win, key });
+      return;
+    }
+    if (this.requestKey(win, handle, key)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    if (this.keyQueue.length) {
+      Services.tm.dispatchToMainThread(() => this.releaseKeys());
+    }
+  },
+
+  /** Send KEY to Nyxt for the buffer HANDLE. Return true if Nyxt consumed it. */
+  requestKey(win, handle, key) {
+    this.keyBusy = true;
+    try {
+      return !!this.requestSync({
+        op: "key",
+        buffer: handle,
+        window: this.windowHandles.get(win),
+        key: key.key,
+        code: key.code,
+        repeat: key.repeat,
+        shift: key.shift,
+        control: key.control,
+        alt: key.alt,
+        meta: key.meta,
+      }, INPUT_TIMEOUT_MS);
+    } finally {
+      this.keyBusy = false;
+    }
+  },
+
+  /**
+   * Send the held keys to Nyxt in order. Dispatch each key that Nyxt does
+   * not consume again, to the element that has the focus now.
+   */
+  releaseKeys() {
+    if (this.keyBusy) {
+      return;
+    }
+    while (this.keyQueue.length) {
+      const { win, key } = this.keyQueue[0];
+      let consumed = true;
+      if (!win.closed) {
+        const handle = this.focusedHandle(win);
+        consumed = handle ? this.requestKey(win, handle, key) : false;
+      }
+      this.keyQueue.shift();
+      if (!consumed) {
+        try {
+          this.dispatchKey(win, key);
+        } catch (e) {
+          console.error("nyxt-gecko: cannot dispatch a held key", e);
+        }
+      }
+    }
+  },
+
+  /** Return the handle of the buffer that has the focus in WIN. */
+  focusedHandle(win) {
+    const active = win.document.activeElement;
+    return (active && this.browserHandles.get(active)) ?? this.selectedHandle(win);
+  },
+
+  /** Dispatch KEY with the modifiers of KEY to the focused element of WIN. */
+  dispatchKey(win, key) {
+    let processor = this.inputProcessors.get(win);
+    if (!processor) {
+      processor = Cc["@mozilla.org/text-input-processor;1"]
+        .createInstance(Ci.nsITextInputProcessor);
+      this.inputProcessors.set(win, processor);
+    }
+    if (!processor.beginInputTransactionForTests(win)) {
+      return;
+    }
+    const modifiers = [
+      [key.control, "Control", "ControlLeft"],
+      [key.alt, "Alt", "AltLeft"],
+      [key.shift, "Shift", "ShiftLeft"],
+      [key.meta, "Meta", "MetaLeft"],
+    ].filter(([pressed]) => pressed);
+    const keyEvent = (name, code, keyCode = 0) =>
+      new win.KeyboardEvent("", { key: name, code, keyCode });
+    const flags = Ci.nsITextInputProcessor.KEY_NON_PRINTABLE_KEY;
+    this.replaying = true;
+    try {
+      for (const [, name, code] of modifiers) {
+        processor.keydown(keyEvent(name, code), flags);
+      }
+      const event = keyEvent(key.key, key.code, key.keyCode);
+      processor.keydown(event);
+      processor.keyup(event);
+      for (const [, name, code] of modifiers.reverse()) {
+        processor.keyup(keyEvent(name, code), flags);
+      }
+    } finally {
+      this.replaying = false;
     }
   },
 
@@ -829,7 +961,7 @@ export const NyxtBridge = {
       const other = this.otherWindow(win);
       if (other) {
         for (const entry of [...this.buffers.values()]) {
-          if (entry.kind === "page" && entry.tab?.ownerGlobal === win) {
+          if (entry.kind === "page" && windowOf(entry.tab) === win) {
             this.moveTab(entry, other, false);
           }
         }
@@ -850,7 +982,7 @@ export const NyxtBridge = {
       if (entry.kind !== "page") {
         return null;
       }
-      if (entry.tab.ownerGlobal !== win) {
+      if (windowOf(entry.tab) !== win) {
         this.moveTab(entry, win, true);
       }
       win.gBrowser.selectedTab = entry.tab;
@@ -910,18 +1042,21 @@ export const NyxtBridge = {
       return (win && this.windowHandles.get(win)) ?? null;
     },
 
-    "buffer-make"({ kind, window, url, background }) {
+    "buffer-make"({ kind, window, url, background, handle }) {
+      if (handle && this.buffers.has(handle)) {
+        throw new Error(`Buffer ${handle} exists`);
+      }
       if (kind === "page") {
         let win = window ? this.windows.get(window) : null;
         if (!win || win.closed) {
           win = this.windows.get(this.initialWindow) ?? lazy.BrowserWindowTracker.getTopWindow();
         }
         const tab = this.makeTab(win, url, background ?? true);
-        return this.register({ kind, tab, browser: tab.linkedBrowser, window: win });
+        return this.register({ handle, kind, tab, browser: tab.linkedBrowser, window: win });
       }
       const win = this.window(window);
       const browser = this.makeViewBrowser(win, kind);
-      const entry = { kind, browser, window: win };
+      const entry = { handle, kind, browser, window: win };
       entry.ready = this.loadBlank(browser);
       return this.register(entry);
     },
@@ -935,8 +1070,8 @@ export const NyxtBridge = {
       this.internal++;
       try {
         if (entry.kind === "page") {
-          const win = entry.tab.ownerGlobal;
-          if (!win.closed && entry.tab.isConnected) {
+          const win = windowOf(entry.tab);
+          if (win && !win.closed && entry.tab.isConnected) {
             win.gBrowser.removeTab(entry.tab, { animate: false, skipPermitUnload: true });
           }
         } else {
@@ -1005,7 +1140,7 @@ export const NyxtBridge = {
 
     "buffer-focus"({ buffer }) {
       const entry = this.buffer(buffer);
-      const win = entry.browser.ownerGlobal;
+      const win = windowOf(entry.browser);
       if (entry.kind === "page" && win.gBrowser.selectedTab !== entry.tab) {
         win.gBrowser.selectedTab = entry.tab;
       }
@@ -1015,7 +1150,7 @@ export const NyxtBridge = {
 
     "buffer-focused-p"({ buffer }) {
       const entry = this.buffer(buffer);
-      const win = entry.browser.ownerGlobal;
+      const win = windowOf(entry.browser);
       return Services.focus.activeWindow === win
         && win.document.activeElement === entry.browser;
     },
@@ -1038,7 +1173,7 @@ export const NyxtBridge = {
 
     "buffer-set-zoom"({ buffer, ratio }) {
       const entry = this.buffer(buffer);
-      const win = entry.browser.ownerGlobal;
+      const win = windowOf(entry.browser);
       if (entry.kind === "page" && win.FullZoom) {
         win.FullZoom.setZoom(ratio, entry.browser);
       } else {
@@ -1049,7 +1184,7 @@ export const NyxtBridge = {
 
     "buffer-command"({ buffer, command }) {
       const entry = this.buffer(buffer);
-      const win = entry.browser.ownerGlobal;
+      const win = windowOf(entry.browser);
       if (win.document.activeElement !== entry.browser) {
         entry.browser.focus();
       }
@@ -1128,11 +1263,47 @@ export const NyxtBridge = {
     "ping"() {
       return "pong";
     },
+
+    /** Describe the windows, tabs and focus, for debugging. */
+    "state"() {
+      const windows = [];
+      for (const [handle, win] of this.windows) {
+        const active = win.document.activeElement;
+        windows.push({
+          window: handle,
+          active: Services.focus.activeWindow === win,
+          focusedElement: active?.localName ?? null,
+          focusedBuffer: (active && this.browserHandles.get(active)) ?? null,
+          views: [...win.document.getElementById("nyxt-bottom").children].map(
+            browser => ({
+              buffer: this.browserHandles.get(browser) ?? null,
+              height: browser.style.height,
+            })),
+          tabs: [...win.gBrowser.tabs].map(tab => ({
+            buffer: this.browserHandles.get(tab.linkedBrowser) ?? null,
+            selected: tab.selected,
+            unowned: tab.hasAttribute("nyxt-unowned"),
+            url: tab.linkedBrowser.currentURI?.spec ?? "",
+            docShellActive: tab.linkedBrowser.docShellIsActive,
+            rect: (r => [r.x, r.y, r.width, r.height])(
+              tab.linkedBrowser.getBoundingClientRect()),
+          })),
+        });
+      }
+      const buffers = [...this.buffers.values()].map(entry => ({
+        buffer: entry.handle,
+        kind: entry.kind,
+        tab: entry.tab ? String(entry.tab) : null,
+        tabConnected: entry.tab?.isConnected ?? null,
+        window: (entry.window && this.windowHandles.get(entry.window)) ?? null,
+      }));
+      return { windows, buffers, heldKeys: this.keyQueue.length };
+    },
   },
 
   /** Move the tab of ENTRY to WIN. */
   moveTab(entry, win, select) {
-    const source = entry.tab.ownerGlobal;
+    const source = windowOf(entry.tab);
     this.internal++;
     let tab;
     try {

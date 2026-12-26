@@ -342,6 +342,19 @@
   :build-pathname "nyxt"
   :entry-point "nyxt:entry-point")
 
+(defsystem "nyxt/gecko"
+  :depends-on (nyxt (:require "sb-bsd-sockets"))
+  :pathname #p"NYXT:source;"
+  :components ((:file "renderer/gecko")))
+
+(defsystem "nyxt/gecko-application"
+  :defsystem-depends-on ("nasdf")
+  :class :nasdf-system
+  :depends-on (nyxt/gecko)
+  :build-operation "program-op"
+  :build-pathname "nyxt"
+  :entry-point "nyxt:entry-point")
+
 (defsystem "nyxt/install"
   :defsystem-depends-on ("nasdf")
   :class :nyxt-renderer-system
