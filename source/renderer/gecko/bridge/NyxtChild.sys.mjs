@@ -14,20 +14,21 @@ export class NyxtChild extends JSWindowActorChild {
   }
 
   /**
-   * Evaluate CODE in a sandbox of the page and return {value: JSON} or
+   * Evaluate CODE in a sandbox of the page. Return {value: JSON} or
    * {error: MESSAGE}.
    *
-   * The sandbox has the principal of the page and sees the page objects
-   * without Xray wrappers. The page Content-Security-Policy does not apply
-   * to it, so Nyxt scripts also work on pages that forbid eval.
+   * The sandbox has the principal of the page. The page objects are visible in
+   * the sandbox without Xray wrappers. The Content-Security-Policy of the page
+   * does not apply to the sandbox. Because of that, Nyxt scripts also work on
+   * pages where eval is forbidden.
    */
   evaluate(code) {
     const win = this.contentWindow;
     if (!win) {
       return { error: "The buffer has no document." };
     }
-    // An actor belongs to one document. Its sandbox keeps the globals of
-    // the Nyxt scripts for that document.
+    // An actor is made for each document. The globals that Nyxt scripts
+    // define for that document are kept in the sandbox of the actor.
     let sandbox = this.sandbox;
     if (!sandbox) {
       sandbox = Cu.Sandbox(win, {
@@ -40,8 +41,8 @@ export class NyxtChild extends JSWindowActorChild {
     }
     try {
       sandbox.__nyxtCode = code;
-      // The indirect eval runs in the global scope of the sandbox, so
-      // declarations of a script stay for the next script.
+      // The indirect eval runs in the global scope of the sandbox. Because of
+      // that, the declarations of a script are visible to the next scripts.
       const json = Cu.evalInSandbox(
         "(function () { var result = (0, eval)(__nyxtCode); " +
           "var json = JSON.stringify(result); " +

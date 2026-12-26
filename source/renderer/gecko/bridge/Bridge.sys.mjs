@@ -3,20 +3,28 @@
  *
  * The bridge between Nyxt and Firefox. It runs in the parent process.
  *
- * Nyxt listens on a Unix socket. The bridge connects to it and both sides
- * exchange one JSON object per line:
+ * Nyxt listens on a Unix socket. The bridge connects to it. Both sides then
+ * send one JSON object per line:
  *
  * - {"id": N, "op": NAME, ...} is a request. The answer is
  *   {"reply": N, "value": V} or {"reply": N, "error": MESSAGE}.
- * - {"event": NAME, ...} is an event. It has no answer.
+ * - {"event": NAME, ...} is an event. Events are not answered.
  *
- * Nyxt asks the bridge to make windows and buffers, to load URLs and to
- * evaluate JavaScript. The bridge asks Nyxt whether a key or a button is
- * bound and asks for the content of the Nyxt URL schemes.
+ * The requests sent by Nyxt to the bridge are used to:
  *
- * A Nyxt window is a Firefox window. A page buffer is a Firefox tab. The
- * status, message and prompt buffers are extra browsers at the bottom of
- * the window.
+ * - make windows and buffers,
+ * - load URLs,
+ * - evaluate JavaScript.
+ *
+ * The requests sent by the bridge to Nyxt are used to:
+ *
+ * - pass keys and button presses to Nyxt. The answer is true if Nyxt
+ *   consumed the input.
+ * - get the content of the Nyxt URL schemes.
+ *
+ * Nyxt windows are Firefox windows. Page buffers are Firefox tabs. The
+ * status, message and prompt buffers are extra browser elements at the
+ * bottom of their window.
  */
 
 import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
@@ -29,10 +37,16 @@ ChromeUtils.defineESModuleGetters(lazy, {
   NyxtSchemes: "resource://nyxt-gecko/Schemes.sys.mjs",
 });
 
-/** The time in milliseconds that a key waits for the answer of Nyxt. */
+/**
+ * The number of milliseconds that the bridge waits for the answer of Nyxt to
+ * a key or a button press.
+ */
 const INPUT_TIMEOUT_MS = 500;
 
-/** The time in milliseconds that an evaluation waits for a document. */
+/**
+ * The number of milliseconds that the bridge waits for the document of a
+ * buffer before an evaluation fails.
+ */
 const DOCUMENT_TIMEOUT_MS = 10000;
 
 const MODIFIER_KEYS = new Set([
@@ -41,7 +55,10 @@ const MODIFIER_KEYS = new Set([
   "Dead", "Unidentified", "Process",
 ]);
 
-/** The X11 button numbers of the DOM mouse buttons, as Nyxt names them. */
+/**
+ * A map from the DOM mouse button numbers to the X11 button numbers. Nyxt
+ * uses the X11 numbers in key names such as button1.
+ */
 const BUTTONS = { 0: 1, 1: 2, 2: 3, 3: 8, 4: 9 };
 
 const NS_BINDING_ABORTED = 0x804b0002;
@@ -54,7 +71,10 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-/** Convert UTF-8 bytes to a binary string, in chunks that fit the stack. */
+/**
+ * Return BYTES, an array of UTF-8 bytes, as a binary string. The conversion is
+ * done in chunks so that the arguments of String.fromCharCode fit on the stack.
+ */
 function binaryString(bytes) {
   let result = "";
   for (let start = 0; start < bytes.length; start += 0x8000) {
@@ -65,8 +85,8 @@ function binaryString(bytes) {
 }
 
 /**
- * A connection to the Unix socket of Nyxt. RECEIVE is called with each
- * message. CLOSED is called once when Nyxt closes the socket.
+ * A connection to the Unix socket of Nyxt. RECEIVE is called with every
+ * decoded message. CLOSED is called once, when the connection is closed.
  */
 class Connection {
   constructor(path, receive, closed) {
@@ -102,14 +122,14 @@ class Connection {
       return;
     }
     if (count === 0) {
-      // A readable stream without data is at its end.
+      // If the stream is readable but has no data, the stream is at the end.
       this.close();
       return;
     }
     const bytes = new Uint8Array(count);
     this.binaryInput.readArrayBuffer(count, bytes.buffer);
-    // Wait for more data before the messages are handled. A handler can
-    // spin the event loop, and the answers must still arrive during the spin.
+    // Start the wait for more data before the messages are handled. Handlers
+    // can spin the event loop. The answers must still arrive during the spin.
     this.input.asyncWait(this, 0, 0, Services.tm.mainThread);
     this.text += this.decoder.decode(bytes, { stream: true });
     let newline;
@@ -121,7 +141,7 @@ class Connection {
         try {
           message = JSON.parse(line);
         } catch (error) {
-          console.error("nyxt-gecko: unreadable message", line, error);
+          console.error("nyxt-gecko: cannot parse a message", line, error);
           continue;
         }
         this.receive(message);
@@ -164,33 +184,45 @@ export const NyxtBridge = {
   socketPath: null,
   nextId: 1,
   nextHandle: 1,
-  /** Requests sent to Nyxt that wait for an answer, by id. */
+  /**
+   * A map from ids to the resolve and reject functions of the requests that
+   * wait for an answer from Nyxt.
+   */
   pending: new Map(),
-  /** Nyxt windows by handle. */
+  /** A map from handles to Nyxt windows. */
   windows: new Map(),
   windowHandles: new WeakMap(),
-  /** Windows opened by window-make, which wait for their startup. */
+  /**
+   * A map from the windows opened by window-make to the resolve functions of
+   * the requests. The requests are resolved when the windows have started.
+   */
   windowWaiters: new Map(),
-  /** The first Firefox window, until Nyxt asks for a window. */
+  /**
+   * The handle of the first Firefox window, or null. This window is used by
+   * the first window-make request. The value is then set to null.
+   */
   initialWindow: null,
-  /** Buffers by handle: {handle, kind, browser, tab, window, ready}. */
+  /**
+   * A map from handles to the entries of buffers. The entries have the form
+   * {handle, kind, browser, tab, window, ready}.
+   */
   buffers: new Map(),
   browserHandles: new WeakMap(),
-  /** Non-zero while the bridge itself opens, moves or closes tabs. */
+  /** A counter that is non-zero while the bridge itself opens, moves or closes tabs. */
   internal: 0,
-  /** The tab that addTab is about to open for Nyxt. */
+  /** True while makeTab opens a tab for Nyxt. */
   expectTab: false,
 
-  /** The held keys that wait for Nyxt, in the order of arrival. */
+  /** The queue of held keys that wait to be sent to Nyxt, in the order of arrival. */
   keyQueue: [],
 
-  /** True while a key waits for the answer of Nyxt. */
+  /** True while the bridge waits for the answer of Nyxt to a key. */
   keyBusy: false,
 
   /** True while a held key is dispatched again. */
   replaying: false,
 
-  /** The text input processors of the windows, used to dispatch held keys. */
+  /** A map from windows to the text input processors used to dispatch held keys. */
   inputProcessors: new WeakMap(),
 
   startup(socketPath) {
@@ -223,7 +255,7 @@ export const NyxtBridge = {
   },
 
   disconnected() {
-    // Nyxt quit or crashed. Firefox does not outlive it.
+    // Nyxt quit or crashed. Firefox quits as well.
     Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
   },
 
@@ -231,7 +263,7 @@ export const NyxtBridge = {
     this.connection?.send({ event: name, ...data });
   },
 
-  /** Send a request to Nyxt. Return a promise of the answer. */
+  /** Send MESSAGE as a request to Nyxt. Return a promise of the answer. */
   request(message) {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
@@ -241,8 +273,10 @@ export const NyxtBridge = {
   },
 
   /**
-   * Send a request to Nyxt and spin the event loop until the answer arrives
-   * or TIMEOUT milliseconds pass. Return the answer, or null on a timeout.
+   * Send MESSAGE as a request to Nyxt. Spin the event loop until the answer
+   * arrives or until TIMEOUT milliseconds have passed. Return the answer.
+   * Return null if the connection is closed, if Nyxt answers with an error or
+   * if the time runs out.
    */
   requestSync(message, timeout) {
     if (!this.connection?.open) {
@@ -333,7 +367,8 @@ export const NyxtBridge = {
       this.connect();
       this.sendEvent("hello", { window: handle });
     } else {
-      // A page or an extension opened this window. Its tabs are buffers.
+      // This window was opened by a page or an extension. The tabs of the
+      // window become Nyxt buffers.
       const buffers = [];
       for (const tab of win.gBrowser.tabs) {
         tab.removeAttribute("nyxt-unowned");
@@ -359,7 +394,8 @@ export const NyxtBridge = {
     const bottom = doc.createXULElement("vbox");
     bottom.id = "nyxt-bottom";
     doc.getElementById("browser").after(bottom);
-    // The tabs of a new window belong to Firefox until Nyxt shows a buffer.
+    // The tabs of a new window are marked as unowned. They are removed when
+    // Nyxt shows a buffer in the window.
     for (const tab of win.gBrowser.tabs) {
       tab.setAttribute("nyxt-unowned", "true");
     }
@@ -378,7 +414,7 @@ export const NyxtBridge = {
     win.gBrowser.addTabsProgressListener(this.progressListener);
     // Nyxt sets the window title.
     win.gBrowser.updateTitlebar = function () {};
-    // Nyxt shows the link under the pointer in its message buffer.
+    // Nyxt shows the link under the pointer in the message buffer.
     win.XULBrowserWindow.setOverLink = url => this.onOverLink(win, url);
     return handle;
   },
@@ -404,7 +440,7 @@ export const NyxtBridge = {
     return win;
   },
 
-  /** Return another open Nyxt window than WIN, or null. */
+  /** Return an open Nyxt window other than WIN, or null. */
   otherWindow(win) {
     for (const other of this.windows.values()) {
       if (other !== win && !other.closed) {
@@ -452,7 +488,10 @@ export const NyxtBridge = {
     return tab;
   },
 
-  /** Make a browser for a status, message, prompt or panel buffer. */
+  /**
+   * Make a browser element in WIN for a status, message, prompt or panel
+   * buffer. KIND is the kind of the buffer. Return the browser element.
+   */
   makeViewBrowser(win, kind) {
     const doc = win.document;
     const browser = doc.createXULElement("browser");
@@ -466,7 +505,8 @@ export const NyxtBridge = {
     browser.setAttribute("nyxt-kind", kind);
     browser.style.height = "0px";
     const bottom = doc.getElementById("nyxt-bottom");
-    // The prompt is above the status bar, and the message bar is last.
+    // The prompt is above the status buffer. The message buffer is at the
+    // bottom.
     const order = { prompt: 0, status: 1, message: 2 };
     const before = [...bottom.children].find(
       child => order[child.getAttribute("nyxt-kind")] > order[kind]);
@@ -474,7 +514,10 @@ export const NyxtBridge = {
     return browser;
   },
 
-  /** Load about:blank in BROWSER. Return a promise of the end of the load. */
+  /**
+   * Load about:blank in BROWSER. Return a promise that is resolved when the
+   * load ends.
+   */
   loadBlank(browser) {
     return new Promise(resolve => {
       const listener = {
@@ -503,7 +546,11 @@ export const NyxtBridge = {
     });
   },
 
-  /** Return the Nyxt actor of the current document of BROWSER. */
+  /**
+   * Return a promise of the Nyxt actor of the current document in the browser
+   * of ENTRY. Wait up to DOCUMENT_TIMEOUT_MS for the document, then throw an
+   * error.
+   */
   async actor(entry) {
     if (entry.ready) {
       await entry.ready;
@@ -537,7 +584,10 @@ export const NyxtBridge = {
 
   /* Input. */
 
-  /** Return the buffer that receives EVENT, or null for chrome elements. */
+  /**
+   * Return the handle of the buffer that is the target of EVENT in WIN.
+   * Return null if the target is a chrome element.
+   */
   targetBuffer(win, event) {
     const target = event.originalTarget ?? event.target;
     if (target?.localName === "browser") {
@@ -561,12 +611,13 @@ export const NyxtBridge = {
   },
 
   /**
-   * Handle a key press. The key is sent to Nyxt, and the default action of
-   * the key is prevented if Nyxt consumes it.
+   * Handle EVENT, a key press in WIN. Send the key to Nyxt. Prevent the
+   * default action of the key if Nyxt consumes it.
    *
-   * A key that arrives while another key waits for Nyxt is held back and
-   * dispatched again later. The wait spins a nested event loop, and the key
-   * that arrives inside it would otherwise act before the key that waits.
+   * Keys that arrive while the bridge waits for the answer to another key are
+   * held back. They are dispatched again later. The wait spins a nested event
+   * loop. Without the hold, keys that arrive inside that loop would take
+   * effect before the earlier key.
    */
   onKeyDown(win, event) {
     if (this.replaying || !event.isTrusted || event.defaultPrevented
@@ -599,7 +650,7 @@ export const NyxtBridge = {
     }
   },
 
-  /** Send KEY to Nyxt for the buffer HANDLE. Return true if Nyxt consumed it. */
+  /** Send KEY to Nyxt for the buffer HANDLE. Return true if Nyxt consumed the key. */
   requestKey(win, handle, key) {
     this.keyBusy = true;
     try {
@@ -621,8 +672,8 @@ export const NyxtBridge = {
   },
 
   /**
-   * Send the held keys to Nyxt in order. Dispatch each key that Nyxt does
-   * not consume again, to the element that has the focus now.
+   * Send the held keys to Nyxt in order. If Nyxt does not consume a key,
+   * dispatch the key again to the element that has the focus now.
    */
   releaseKeys() {
     if (this.keyBusy) {
@@ -652,7 +703,10 @@ export const NyxtBridge = {
     return (active && this.browserHandles.get(active)) ?? this.selectedHandle(win);
   },
 
-  /** Dispatch KEY with the modifiers of KEY to the focused element of WIN. */
+  /**
+   * Press and release KEY in the focused element of WIN. The modifier keys of
+   * KEY are held down around the key.
+   */
   dispatchKey(win, key) {
     let processor = this.inputProcessors.get(win);
     if (!processor) {
@@ -703,8 +757,8 @@ export const NyxtBridge = {
     const button = BUTTONS[event.button] ?? event.button + 1;
     if (button === 1 && !(event.shiftKey || event.ctrlKey || event.altKey
                           || event.metaKey)) {
-      // A plain left press is not bound by default. It is sent to Nyxt
-      // without a wait, because the release of a fast click would arrive
+      // Plain left presses are not bound by default. They are sent to Nyxt
+      // without a wait. Otherwise, the release of a fast click would arrive
       // inside the wait and reach the page before the press.
       this.button(win, event, handle, button, "button", false);
       return;
@@ -713,8 +767,8 @@ export const NyxtBridge = {
   },
 
   onWheel(win, event) {
-    // A plain wheel scrolls the page. Only a wheel with a modifier can be
-    // a Nyxt binding, such as C-button4.
+    // Wheel events that have no modifier scroll the page. Only wheel events
+    // that have a modifier can match Nyxt bindings, such as C-button4.
     if (!event.isTrusted || !(event.ctrlKey || event.altKey || event.metaKey)) {
       return;
     }
@@ -740,8 +794,9 @@ export const NyxtBridge = {
   },
 
   /**
-   * Send a button press to Nyxt. If WAIT is true, prevent the default action
-   * of EVENT if Nyxt consumes the press.
+   * Send BUTTON, the button of EVENT, to Nyxt as the request OP for the buffer
+   * HANDLE. If WAIT is true, wait for the answer and prevent the default
+   * action of EVENT if Nyxt consumed the press.
    */
   button(win, event, handle, button, op = "button", wait = true) {
     const rect = event.originalTarget.getBoundingClientRect();
@@ -788,7 +843,8 @@ export const NyxtBridge = {
     if (win.nyxtClosing || !this.connection?.open) {
       return;
     }
-    // The compositor asks to close the window. Nyxt decides.
+    // The compositor requested to close the window. Prevent the close and
+    // send the request to Nyxt. Nyxt deletes the window.
     event.preventDefault();
     event.stopImmediatePropagation();
     this.sendEvent("window-close-request", { window: this.windowHandles.get(win) });
@@ -805,7 +861,7 @@ export const NyxtBridge = {
       tab.setAttribute("nyxt-unowned", "true");
       return;
     }
-    // A page, an extension or a Firefox command opened this tab.
+    // This tab was opened by a page, an extension or a Firefox command.
     const handle = this.register({
       kind: "page",
       tab,
@@ -895,7 +951,7 @@ export const NyxtBridge = {
 
   /* Schemes. */
 
-  /** Answer a scheme request of a content process. */
+  /** Answer MESSAGE, a scheme request from a content process. */
   receiveMessage(message) {
     if (message.name !== "NyxtGecko:Scheme") {
       return;
@@ -909,7 +965,7 @@ export const NyxtBridge = {
       }));
   },
 
-  /** Ask Nyxt for the content of URL. */
+  /** Request the content of URL from Nyxt. Return a promise of the answer. */
   schemeContent(url) {
     return this.request({ op: "scheme", url });
   },
@@ -956,7 +1012,7 @@ export const NyxtBridge = {
     await list.addView(this.downloadView);
   },
 
-  /* Requests of Nyxt. */
+  /* Requests from Nyxt. */
 
   ops: {
     "window-make"() {
@@ -977,7 +1033,8 @@ export const NyxtBridge = {
       if (this.initialWindow === window) {
         this.initialWindow = null;
       }
-      // Buffers outlive their window in Nyxt. Move their tabs away.
+      // In Nyxt, buffers are not deleted with their window. Move the tabs of
+      // these buffers to another window.
       const other = this.otherWindow(win);
       if (other) {
         for (const entry of [...this.buffers.values()]) {
@@ -1006,7 +1063,7 @@ export const NyxtBridge = {
         this.moveTab(entry, win, true);
       }
       win.gBrowser.selectedTab = entry.tab;
-      // Firefox tabs of this window are not Nyxt buffers.
+      // Remove the tabs of this window that are not Nyxt buffers.
       this.internal++;
       try {
         for (const tab of [...win.gBrowser.tabs]) {
@@ -1284,7 +1341,10 @@ export const NyxtBridge = {
       return "pong";
     },
 
-    /** Describe the windows, tabs and focus, for debugging. */
+    /**
+     * Return a description of the windows, the tabs and the focus. It is used
+     * for debugging.
+     */
     "state"() {
       const windows = [];
       for (const [handle, win] of this.windows) {
@@ -1321,14 +1381,16 @@ export const NyxtBridge = {
     },
   },
 
-  /** Move the tab of ENTRY to WIN. */
+  /** Move the tab of ENTRY to WIN. Select the tab if SELECT is true. */
   moveTab(entry, win, select) {
     const source = windowOf(entry.tab);
     this.internal++;
     let tab;
     try {
-      // Firefox closes a window when its last tab moves away. The Nyxt
-      // window stays, so it keeps a blank tab until it shows another buffer.
+      // Firefox closes a window if the last tab of the window is moved away.
+      // The source window is still a Nyxt window, so a blank tab is added to
+      // it. The blank tab is removed when Nyxt shows another buffer in the
+      // window.
       if (source !== win && !source.nyxtClosing && source.gBrowser.tabs.length === 1) {
         source.gBrowser.addTrustedTab("about:blank", {
           inBackground: true,

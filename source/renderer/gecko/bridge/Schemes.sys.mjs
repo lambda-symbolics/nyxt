@@ -1,9 +1,10 @@
 /* SPDX-FileCopyrightText: Atlas Engineer LLC
  * SPDX-License-Identifier: BSD-3-Clause
  *
- * Protocol handlers for the URL schemes of Nyxt, such as nyxt, nyxt-resource
- * and lisp. Nyxt produces the content. The parent process asks Nyxt over the
- * socket. A content process asks the parent process.
+ * A module that defines the protocol handlers for the URL schemes of Nyxt,
+ * such as nyxt, nyxt-resource and lisp. The content is produced by Nyxt. The
+ * parent process requests the content from Nyxt over the socket. Content
+ * processes request the content from the parent process.
  */
 
 const FLAGS =
@@ -30,9 +31,12 @@ const EXTENSION_TYPES = {
 const EMPTY_DOCUMENT = "<html><head></head><body></body></html>";
 
 /**
- * Return the content type that a channel for URI declares before Nyxt
- * answers. Resources are typed by their extension. A lisp URL returns JSON.
- * Every other URL is a document.
+ * Return the content type of a channel for URI. The type is set before the
+ * answer of Nyxt arrives, so it is derived from URI:
+ *
+ * - lisp URLs get application/json.
+ * - URLs that end in a known file extension get the type of that extension.
+ * - All other URLs get text/html.
  */
 function contentType(uri) {
   if (uri.scheme === "lisp") {
@@ -62,8 +66,8 @@ class SchemeHandler {
 
   newChannel(uri, loadInfo) {
     const pipe = Cc["@mozilla.org/pipe;1"].createInstance(Ci.nsIPipe);
-    // The output never blocks. The input is read asynchronously, so the
-    // channel waits for the answer of Nyxt.
+    // Writes to the output do not block. The input is read asynchronously,
+    // so the channel can wait for the answer of Nyxt.
     pipe.init(true, true, 0, 0xffffffff);
     const inner = Cc["@mozilla.org/network/input-stream-channel;1"]
           .createInstance(Ci.nsIInputStreamChannel);
@@ -106,7 +110,10 @@ class SchemeHandler {
 export const NyxtSchemes = {
   registered: new Set(),
 
-  /** Register SCHEMES in this process. FETCH returns a promise of the content. */
+  /**
+   * Register protocol handlers for SCHEMES in this process. FETCH is a
+   * function that takes a URL and returns a promise of the content.
+   */
   register(schemes, fetch) {
     for (const scheme of schemes) {
       if (this.registered.has(scheme)) {
@@ -126,7 +133,10 @@ export const NyxtSchemes = {
     this.register(schemes, fetch);
   },
 
-  /** Register the schemes of Nyxt in a content process. */
+  /**
+   * Register the schemes of Nyxt in this content process. The content of the
+   * URLs is requested from the parent process.
+   */
   registerContent() {
     const schemes = Services.cpmm.sharedData.get("nyxt-gecko:schemes") ?? [];
     let nextId = 1;
