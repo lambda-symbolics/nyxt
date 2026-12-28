@@ -3,6 +3,12 @@
 
 (in-package :nyxt)
 
+(-> selected-tab-color (theme:theme) string)
+(defun selected-tab-color (theme)
+  "Return the background color of the selected tab in THEME.
+The color is a mix of 60% of the secondary color and 40% of the background color."
+  (theme:mix-colors (theme:secondary-color theme) (theme:background-color theme) 0.6))
+
 (define-class status-buffer (modable-auxiliary-buffer input-buffer)
   ((window
     nil
@@ -130,7 +136,7 @@
         :padding 0
         :overflow "hidden"
         :border-radius ,(theme:corner-radius theme:theme "7px")
-        :color ,theme:on-secondary-color
+        :color ,theme:on-background-color
         :cursor "pointer")
       '("#controls svg, #new-buffer svg"
         :display "block"
@@ -148,8 +154,8 @@
         :margin 0
         :padding "0 12px"
         :border-radius ,(theme:corner-radius theme:theme "7px")
-        :background-color ,theme:background-color+
-        :color ,theme:on-background-color
+        :background-color ,theme:url-field-color
+        :color ,theme:on-url-field-color
         :overflow "hidden"
         :cursor "pointer")
       `("#url > span"
@@ -157,7 +163,7 @@
         :font-size ,theme:ui-font-size
         :font-weight "400"
         :line-height "16px"
-        :color ,theme:on-background-color)
+        :color ,theme:on-url-field-color)
       '("#url > span:empty"
         :display "none")
       `("#url > .nosave"
@@ -219,7 +225,7 @@
       '("#tabs"
         :display "flex"
         :align-items "center"
-        :gap "5px"
+        :gap 0
         :flex "0 1 auto"
         :min-width "40px"
         :overflow-x "auto")
@@ -240,7 +246,7 @@
         :font-weight "400"
         :line-height "16px"
         :white-space "nowrap"
-        :color ,theme:on-secondary-color
+        :color ,theme:on-background-color
         :background-color "transparent"
         :cursor "pointer")
       `(".tab-label"
@@ -274,7 +280,8 @@
         :line-height "1"
         :transform "translateY(-1px)")
       `(".tab-close:hover"
-        :background-color ,theme:secondary-color)
+        :background-color ,theme:secondary-color
+        :color ,theme:on-secondary-color)
       `("#modes"
         :display "flex"
         :align-items "center"
@@ -284,7 +291,7 @@
         :padding 0
         :overflow-x "auto"
         :background-color "transparent"
-        :color ,theme:on-secondary-color
+        :color ,theme:on-background-color
         :font-size ,theme:ui-font-size
         :font-weight "400"
         :line-height "28px")
@@ -317,28 +324,23 @@
         :font "inherit"
         :outline "none")
       `("#controls button:hover, #new-buffer:hover, #modes button:hover"
-        :background-color ,theme:secondary-color)
+        :background-color ,theme:secondary-color
+        :color ,theme:on-secondary-color)
       `(".tab:hover"
-        :background-color ,(format nil "color-mix(in srgb, ~a 60%, ~a)"
-                                   theme:secondary-color
-                                   theme:background-color))
+        :background-color ,(selected-tab-color theme:theme)
+        :color ,(theme:contrasting-color (selected-tab-color theme:theme)))
       `("#url:hover"
-        :background-color ,theme:background-color)
+        :background-color ,(format nil "color-mix(in srgb, ~a 94%, ~a)"
+                                   theme:url-field-color
+                                   theme:on-url-field-color))
       `("button:focus-visible"
         :outline "2px solid"
         :outline-color ,theme:action-color
         :outline-offset "0")
       `(.selected-tab
-        :background-color ,(format nil "color-mix(in srgb, ~a 60%, ~a)"
-                                   theme:secondary-color
-                                   theme:background-color)
-        :color ,theme:on-secondary-color
-        :font-weight "400")
-      `(".selected-tab:hover"
-        :background-color ,(format nil "color-mix(in srgb, ~a 60%, ~a)"
-                                   theme:secondary-color
-                                   theme:background-color)
-        :color ,theme:on-secondary-color))))
+        :background-color ,(selected-tab-color theme:theme)
+        :color ,(theme:contrasting-color (selected-tab-color theme:theme))
+        :font-weight "400"))))
   (:export-class-name-p t)
   (:export-accessor-names-p t)
   (:export-predicate-name-p t)
