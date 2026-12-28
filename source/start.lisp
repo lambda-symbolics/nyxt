@@ -623,7 +623,10 @@ Finally, run the browser, load URL-STRINGS if any, then run
         (let ((log-path (files:expand *log-file*)))
           (unless (files:nil-pathname-p log-path)
             (uiop:delete-file-if-exists log-path) ; Otherwise `log4cl' appends.
-            (log:config :backup nil :pattern *log-pattern* :daily log-path)))
+            ;; A buffered appender makes `log4cl' start a thread that flushes
+            ;; it every second.
+            (log:config :backup nil :pattern *log-pattern* :daily log-path
+                        :immediate-flush)))
         (format t "Nyxt version ~a~&" +version+)
         (log:info "Source location: ~s" (files:expand *source-directory*))
         (install *renderer*)
