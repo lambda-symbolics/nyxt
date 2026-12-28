@@ -86,6 +86,21 @@ When QUERY-IN-NEW-BUFFER-P is non-nil, open the results in a new buffer."
          (lambda (hash-table) (first (alex:hash-table-values hash-table)))
          (request (format-completion-url query ddg)))))
 
+(define-class kagi-search-engine (search-engine)
+  ((name "Kagi")
+   (shortcut "kagi")
+   (control-url "https://kagi.com/search?q=~a")
+   (control-completion-url "https://kagi.com/api/autosuggest?q=~a"))
+  (:export-class-name-p t)
+  (:documentation "A representation of the Kagi search engine.
+Kagi only shows results after a login. The suggestions do not need a login."))
+
+(defmethod suggestions (query (kagi kagi-search-engine))
+  "Return a list of search suggestions based on QUERY."
+  (unless (str:blankp query)
+    (coerce (j:get 1 (request (format-completion-url query kagi)))
+            'list)))
+
 (define-class wikipedia-search-engine (search-engine)
   ((name "Wikipedia")
    (shortcut "wiki")
