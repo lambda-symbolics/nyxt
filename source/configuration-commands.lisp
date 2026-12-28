@@ -10,9 +10,7 @@
      (spinneret:with-html-string
        (:nstyle
         (style error-buffer)
-        (notice-css theme:primary-color
-                    theme:on-background-color
-                    theme:monospace-font-family))
+        (notice-css theme:theme))
        (:h1 title)
        (:h2 "Condition")
        (:pre :class "log" condition-string)

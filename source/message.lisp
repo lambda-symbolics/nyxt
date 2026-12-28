@@ -90,7 +90,7 @@
         :background-color "transparent"
         :color ,theme:on-background-color
         :font-family ,theme:font-family
-        :font-size "12px"
+        :font-size ,theme:ui-font-size
         :line-height "12px")
       '(".hovered-url"
         :display "flex"

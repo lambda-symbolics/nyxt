@@ -85,22 +85,22 @@
         :margin-top "17px")
       `(h2
         :margin "0 0 7px"
-        :font-size "24px"
+        :font-size ,theme:heading-font-size
         :font-weight "600"
         :line-height "37px"
         :color ,theme:on-background-color)
       `(h3
         :margin "37px 0 7px"
-        :font-size "17px"
+        :font-size ,theme:body-font-size
         :font-weight "600"
         :line-height "24px"
         :color ,theme:on-background-color)
       '("section h3:first-of-type"
         :margin-top "0")
-      '(.summary
+      `(.summary
         :max-width "80ch"
         :margin "17px 0 0"
-        :font-size "17px"
+        :font-size ,theme:body-font-size
         :line-height "24px")
       '("section > .summary:first-of-type"
         :margin-top "0")
@@ -125,13 +125,13 @@
         :height "55px"
         :justify-content "flex-start"
         :padding "7px 17px")
-      '("ul.names > li"
+      `("ul.names > li"
         :position "relative"
         :box-sizing "border-box"
         :height "44px"
         :margin "0"
         :padding "0 17px"
-        :font-size "17px"
+        :font-size ,theme:body-font-size
         :line-height "44px"
         :white-space "nowrap"
         :overflow "hidden"
@@ -149,13 +149,13 @@
         :overflow "hidden"
         :text-overflow "ellipsis"
         :white-space "nowrap")
-      '("ul.people span.name"
+      `("ul.people span.name"
         :height "24px"
-        :font-size "17px"
+        :font-size ,theme:body-font-size
         :line-height "24px")
       `("ul.people span.handle"
         :height "17px"
-        :font-size "11px"
+        :font-size ,theme:small-font-size
         :line-height "17px"
         :color ,theme:primary-color))
     (:h1 "About")

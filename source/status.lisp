@@ -99,7 +99,7 @@
         :background-color ,theme:surface-color
         :color ,theme:on-background-color
         :font-family ,theme:font-family
-        :font-size "13px"
+        :font-size ,theme:ui-font-size
         :line-height "16px"
         :white-space "nowrap"
         :user-select "none"
@@ -129,7 +129,7 @@
         :margin 0
         :padding 0
         :overflow "hidden"
-        :border-radius "7px"
+        :border-radius ,(theme:corner-radius theme:theme "7px")
         :color ,theme:on-secondary-color
         :cursor "pointer")
       '("#controls svg, #new-buffer svg"
@@ -147,14 +147,14 @@
         :height "28px"
         :margin 0
         :padding "0 12px"
-        :border-radius "7px"
+        :border-radius ,(theme:corner-radius theme:theme "7px")
         :background-color ,theme:background-color+
         :color ,theme:on-background-color
         :overflow "hidden"
         :cursor "pointer")
       `("#url > span"
         :flex "none"
-        :font-size "13px"
+        :font-size ,theme:ui-font-size
         :font-weight "400"
         :line-height "16px"
         :color ,theme:on-background-color)
@@ -178,10 +178,10 @@
         :flex "none"
         :gap "3px"
         :line-height "0")
-      '("#url > .loading span"
+      `("#url > .loading span"
         :width "4px"
         :height "4px"
-        :border-radius "50%"
+        :border-radius ,(theme:corner-radius theme:theme "50%")
         :background-color "currentColor"
         :opacity "0.2"
         :animation "status-loading 1.2s ease-in-out infinite")
@@ -192,7 +192,7 @@
       '(:keyframes "status-loading"
         ("0%, 80%, 100%" :opacity "0.2")
         ("40%" :opacity "1"))
-      '("#url button"
+      `("#url button"
         :flex "auto"
         :min-width "0"
         :height "28px"
@@ -203,7 +203,7 @@
         :text-align "left"
         :background-color "transparent"
         :border-radius "0"
-        :font-size "13px"
+        :font-size ,theme:ui-font-size
         :font-weight "400"
         :line-height "28px"
         :cursor "pointer")
@@ -235,8 +235,8 @@
         :height "28px"
         :margin 0
         :padding "0 4px 0 12px"
-        :border-radius "7px"
-        :font-size "13px"
+        :border-radius ,(theme:corner-radius theme:theme "7px")
+        :font-size ,theme:ui-font-size
         :font-weight "400"
         :line-height "16px"
         :white-space "nowrap"
@@ -260,10 +260,10 @@
         :margin 0
         :padding 0
         :border "none"
-        :border-radius "8px"
+        :border-radius ,(theme:corner-radius theme:theme "8px")
         :background-color "transparent"
         :color "inherit"
-        :font-size "11px"
+        :font-size ,theme:small-font-size
         :font-weight "400"
         :line-height "16px"
         :cursor "pointer"
@@ -285,17 +285,17 @@
         :overflow-x "auto"
         :background-color "transparent"
         :color ,theme:on-secondary-color
-        :font-size "13px"
+        :font-size ,theme:ui-font-size
         :font-weight "400"
         :line-height "28px")
       '("#modes::-webkit-scrollbar"
         :display "none")
-      '("#modes button"
+      `("#modes button"
         :height "28px"
         :margin 0
         :padding "0 5px"
-        :border-radius "7px"
-        :font-size "13px"
+        :border-radius ,(theme:corner-radius theme:theme "7px")
+        :font-size ,theme:ui-font-size
         :font-weight "400"
         :line-height "28px"
         :color "inherit"
@@ -305,13 +305,13 @@
         :display "inline-block"
         :transform "translateY(2px) scaleY(0.65)"
         :transform-origin "center")
-      '(button
+      `(button
         :appearance "none"
         :background-color "transparent"
         :color "inherit"
         :text-decoration "none"
         :border "none"
-        :border-radius "7px"
+        :border-radius ,(theme:corner-radius theme:theme "7px")
         :margin 0
         :padding 0
         :font "inherit"

@@ -387,11 +387,11 @@ The list element keeps a row it has already built."
           :margin "0"
           :padding "0"
           :border "none"
-          :border-radius "14px"
+          :border-radius ,(theme:corner-radius theme:theme "14px")
           :appearance "none"
           :background-color "transparent"
           :color ,theme:primary-color
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "17px"
           :cursor "pointer"
           :opacity "0"
@@ -423,7 +423,7 @@ The list element keeps a row it has already built."
           :display "none")
         `("p.empty"
           :margin "0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px"
           :color ,theme:primary-color))
       (render-menu 'download-mode buffer)

@@ -1174,7 +1174,7 @@ for info in z.infolist():
           :margin-bottom "17px")
         `("p.lead"
           :margin "0 0 17px"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px"
           :color ,theme:primary-color)
         '("div.actions"
@@ -1189,7 +1189,7 @@ for info in z.infolist():
           :margin "0"
           :padding "0 17px"
           :border "none"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :background-color ,theme:background-color+
           :background-image ,(format nil "linear-gradient(~a, ~a)"
                                      theme:action-color theme:action-color)
@@ -1198,7 +1198,7 @@ for info in z.infolist():
           :background-position "center bottom"
           :color ,theme:on-background-color
           :font-family ,theme:font-family
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px"
           :cursor "pointer")
@@ -1231,11 +1231,11 @@ for info in z.infolist():
           :margin "0"
           :padding "0"
           :border "none"
-          :border-radius "14px"
+          :border-radius ,(theme:corner-radius theme:theme "14px")
           :appearance "none"
           :background-color "transparent"
           :color ,theme:primary-color
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "17px"
           :cursor "pointer"
           :opacity "0"

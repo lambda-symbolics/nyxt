@@ -333,11 +333,11 @@ Hosts `list-buffers' page."
           :margin "0"
           :padding "0"
           :border "none"
-          :border-radius "14px"
+          :border-radius ,(theme:corner-radius theme:theme "14px")
           :appearance "none"
           :background-color "transparent"
           :color ,theme:primary-color
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "17px"
           :cursor "pointer")
         `(".buffer-grid button.close:hover, ul.list button.close:hover"
@@ -363,7 +363,7 @@ Hosts `list-buffers' page."
               :padding "0"
               :border "1px solid"
               :border-color ,theme:background-color-
-              :border-radius "7px"
+              :border-radius ,(theme:corner-radius theme:theme "7px")
               :overflow "hidden"
               :background-color ,theme:background-color-
               :color ,theme:on-background-color
@@ -398,14 +398,14 @@ Hosts `list-buffers' page."
               :height "200px"
               :padding "7px"
               :box-sizing "border-box"
-              :font-size "13px"
+              :font-size ,theme:ui-font-size
               :line-height "17px"
               :text-align "center"
               :color ,theme:primary-color)
-            '(".nyxt-buffer-card .title"
+            `(".nyxt-buffer-card .title"
               :display "block"
               :padding "7px 38px 0 10px"
-              :font-size "13px"
+              :font-size ,theme:ui-font-size
               :line-height "17px"
               :overflow "hidden"
               :text-overflow "ellipsis"
@@ -414,7 +414,7 @@ Hosts `list-buffers' page."
               :display "block"
               :min-height "14px"
               :padding "0 38px 7px 10px"
-              :font-size "11px"
+              :font-size ,theme:small-font-size
               :line-height "14px"
               :overflow "hidden"
               :text-overflow "ellipsis"
@@ -445,11 +445,11 @@ Hosts `list-buffers' page."
               (:nstyle
                 '("ul.with-buffer-history"
                   :margin-left "-7px")
-                '("ul.with-buffer-history > li"
+                `("ul.with-buffer-history > li"
                   :display "grid"
                   :grid-template-columns "min(267px, 45%) minmax(0, 1fr)"
                   :align-items "center"
-                  :border-radius "7px")
+                  :border-radius ,(theme:corner-radius theme:theme "7px"))
                 '(".buffer-history-strip"
                   :display "grid"
                   :grid-template-columns "repeat(3, minmax(0, 1fr))"
@@ -463,7 +463,7 @@ Hosts `list-buffers' page."
                   :height "44px"
                   :border "1px solid" ,theme:background-color-
                   :overflow "hidden"
-                  :border-radius "4px")
+                  :border-radius ,(theme:corner-radius theme:theme "4px"))
                 `(".buffer-history-thumbnail.placeholder"
                   :border "1px dashed" ,(format nil "color-mix(in srgb, ~a 25%, transparent)"
                                                  theme:on-background-color))
@@ -485,7 +485,7 @@ Hosts `list-buffers' page."
                   :max-width "calc(100% - 34px)"
                   :box-sizing "border-box"
                   :padding "7px"
-                  :border-radius "7px"
+                  :border-radius ,(theme:corner-radius theme:theme "7px")
                   :background-color ,theme:background-color
                   :box-shadow "0 7px 24px #0005"
                   :pointer-events "none")
@@ -497,7 +497,7 @@ Hosts `list-buffers' page."
                 `("#buffer-history-preview span"
                   :display "block"
                   :padding "7px 4px 0"
-                  :font-size "11px"
+                  :font-size ,theme:small-font-size
                   :line-height "14px"
                   :text-align "center"
                   :overflow-wrap "anywhere"

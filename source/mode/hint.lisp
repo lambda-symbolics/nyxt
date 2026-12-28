@@ -104,7 +104,7 @@ opaque badge with a hairline so the letters stay readable on any page."
         :font-family ,(if (string-equal theme:monospace-font-family "DejaVu Sans Mono")
                           "NyxtHintMono, monospace"
                           theme:monospace-font-family)
-        :font-size "12px"
+        :font-size ,theme:ui-font-size
         :font-weight "bold"
         :font-variant-ligatures "none"
         :letter-spacing "0.02em"
@@ -116,7 +116,7 @@ opaque badge with a hairline so the letters stay readable on any page."
                                (if (eq (x-placement mode) :right) -100 0))
                             (y-translation mode))
         :padding "0 3px"
-        :border-radius "3px"
+        :border-radius ,(theme:corner-radius theme:theme "3px")
         :opacity "1"
         :pointer-events "none"
         :user-select "none"

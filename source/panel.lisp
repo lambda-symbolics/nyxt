@@ -379,16 +379,16 @@ navigation bindings of `base-mode'."
       :background-color ,(panel-bar-background theme:theme)
       :backdrop-filter "saturate(180%) blur(20px)"
       :-webkit-backdrop-filter "saturate(180%) blur(20px)"
-      :border-radius "7px"
+      :border-radius ,(theme:corner-radius theme:theme "7px")
       :color ,(theme:on-background-color theme)
       :font-family ,(format nil "~s" (theme:font-family theme)))
-    '("#nyxt-panel-title"
+    `("#nyxt-panel-title"
       :flex "1"
       :min-width "0"
       :overflow "hidden"
       :white-space "nowrap"
       :text-overflow "ellipsis"
-      :font-size "17px"
+      :font-size ,theme:body-font-size
       :font-weight "600"
       :line-height "24px")
     '("#nyxt-panel-actions"
@@ -408,10 +408,10 @@ navigation bindings of `base-mode'."
       :margin "0"
       :padding "0"
       :border "none"
-      :border-radius "14px"
+      :border-radius ,(theme:corner-radius theme:theme "14px")
       :background-color "transparent"
       :color ,(theme:on-background-color theme)
-      :font-size "17px"
+      :font-size ,theme:body-font-size
       :font-weight "400"
       :line-height "17px"
       :cursor "pointer")
@@ -429,24 +429,24 @@ navigation bindings of `base-mode'."
       :display "none")
     '("#nyxt-panel-content :is(ul.list, .list-heading)"
       :margin-inline "0")
-    '("#nyxt-panel-content :is(ul.list a span:first-of-type, .list-heading span:first-of-type, td span.name)"
-      :font-size "13px")
+    `("#nyxt-panel-content :is(ul.list a span:first-of-type, .list-heading span:first-of-type, td span.name)"
+      :font-size ,theme:ui-font-size)
     '("#nyxt-panel-content ul.multiline > li"
       :min-height "0"
       :padding-block "7px")
-    '("#nyxt-panel-content :is(ul.multiline p, td)"
-      :font-size "13px"
+    `("#nyxt-panel-content :is(ul.multiline p, td)"
+      :font-size ,theme:ui-font-size
       :line-height "17px")
-    '("#nyxt-panel-content :is(h2, tr.group th)"
-      :font-size "17px"
+    `("#nyxt-panel-content :is(h2, tr.group th)"
+      :font-size ,theme:body-font-size
       :font-weight "600"
       :line-height "24px")
     '("h2, p.empty"
       :padding-left "17px")
-    '("#nyxt-panel-content table"
+    `("#nyxt-panel-content table"
       :display "block"
       :width "100%"
-      :border-radius "7px"
+      :border-radius ,(theme:corner-radius theme:theme "7px")
       :overflow "hidden")
     '("#nyxt-panel-content :is(colgroup, thead)"
       :display "none")
@@ -456,13 +456,13 @@ navigation bindings of `base-mode'."
       :padding "17px 17px 7px")
     '("#nyxt-panel-content tr.group:first-child th"
       :padding-top "7px")
-    '("#nyxt-panel-content tbody tr:not(.group)"
+    `("#nyxt-panel-content tbody tr:not(.group)"
       :display "grid"
       :grid-template-columns "auto minmax(0, 1fr)"
       :column-gap "7px"
       :align-items "baseline"
       :padding "7px 17px"
-      :border-radius "7px")
+      :border-radius ,(theme:corner-radius theme:theme "7px"))
     `("#nyxt-panel-content tbody tr:not(.group, :last-child, :hover, :has(+ tr.group, + tr:hover))"
       :box-shadow ,(format nil "inset 0 -1px 0 ~a" theme:background-color-))
     `("#nyxt-panel-content tbody tr:not(.group):hover"
@@ -487,7 +487,7 @@ navigation bindings of `base-mode'."
     '("#nyxt-panel-content td:nth-child(2)"
       :font-weight "600")
     `("#nyxt-panel-content :is(td:nth-child(n+3), ul.multiline .detail)"
-      :font-size "11px"
+      :font-size ,theme:small-font-size
       :color ,theme:primary-color)))
 
 (defmethod style :around ((panel panel-buffer))
@@ -652,7 +652,8 @@ The header still names the panel from its title."))
                                             :left 12
                                             :bottom 0
                                             :right (if first-on-side-p 12 0))))
-                  (ffi-buffer-set-corner-radius panel 6)
+                  (ffi-buffer-set-corner-radius panel
+                                                (theme:corner-radius (theme *browser*) 6))
                   (ffi-buffer-set-background-blur panel 20))))))))
   nil)
 
@@ -668,7 +669,8 @@ The header still names the panel from its title."))
           (ffi-buffer-set-insets status :top 0 :left 0 :bottom 0 :right 0))
         (progn
           (ffi-buffer-set-insets status :top 12 :left 12 :bottom 5 :right 12)
-          (ffi-buffer-set-corner-radius status 6)
+          (ffi-buffer-set-corner-radius status
+                                        (theme:corner-radius (theme *browser*) 6))
           (ffi-buffer-set-background-blur status 20))))
   (when-let ((message (and window (message-buffer window))))
     (ffi-buffer-set-background-color message "transparent")
@@ -691,7 +693,8 @@ The header still names the panel from its title."))
           (ffi-buffer-set-insets prompt :top 0 :left 0 :bottom 0 :right 0))
         (progn
           (ffi-buffer-set-insets prompt :top 12 :left 12 :bottom 0 :right 12)
-          (ffi-buffer-set-corner-radius prompt 6)
+          (ffi-buffer-set-corner-radius prompt
+                                        (theme:corner-radius (theme *browser*) 6))
           (ffi-buffer-set-background-blur prompt 20))))
   nil)
 
@@ -719,7 +722,9 @@ The header still names the panel from its title."))
                                      :left (if fullscreen-p 0 12)
                                      :bottom 0
                                      :right (if fullscreen-p 0 12)
-                                     :corner-radius (if fullscreen-p 0 6)
+                                     :corner-radius (cond (fullscreen-p 0)
+                                                          (theme (theme:corner-radius theme 6))
+                                                          (t 6))
                                      :blur-radius (if fullscreen-p 0 26)
                                      :tint-color tint-color
                                      :tint-alpha tint-alpha

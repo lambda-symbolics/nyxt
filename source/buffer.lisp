@@ -124,7 +124,7 @@ inherited from the superclasses.")
         :background-color ,theme:background-color
         :color ,theme:on-background-color
         :font-family ,theme:font-family
-        :font-size "17px"
+        :font-size ,theme:body-font-size
         :line-height "24px"
         :margin "0"
         :padding "24px"
@@ -162,11 +162,11 @@ inherited from the superclasses.")
       '(.section
         :margin-top "2em")
       `("h1,h2,h3,h4,h5,h6"
-        :font-family "public sans"
+        :font-family ,theme:font-family
         :color ,theme:heading-color)
       `(h1
         :margin "37px 0 24px"
-        :font-size "37px"
+        :font-size ,theme:title-font-size
         :font-weight "600"
         :line-height "55px"
         :color ,theme:on-background-color)
@@ -183,11 +183,11 @@ inherited from the superclasses.")
         :height "55px"
         :margin "0"
         :padding "0")
-      '("ul.multiline > li"
+      `("ul.multiline > li"
         :height "auto"
         :min-height "28px"
         :padding "17px"
-        :border-radius "7px")
+        :border-radius ,(theme:corner-radius theme:theme "7px"))
       '("ul.multiline > li:first-child"
         :padding-top "0")
       '("ul.multiline > li:not(:first-child)"
@@ -213,7 +213,7 @@ inherited from the superclasses.")
         :display "block"
         :height "55px"
         :padding "7px 17px"
-        :border-radius "7px"
+        :border-radius ,(theme:corner-radius theme:theme "7px")
         :text-decoration "none"
         :color ,theme:on-background-color)
       `("ul.list:not(.with-buffer-history) > li:hover > a, a.list-heading:hover, ul.multiline > li:hover"
@@ -238,25 +238,25 @@ inherited from the superclasses.")
         :white-space "nowrap"
         :overflow "hidden"
         :text-overflow "ellipsis")
-      '("ul.list a span:first-of-type, .list-heading span:first-of-type, table td span.name"
+      `("ul.list a span:first-of-type, .list-heading span:first-of-type, table td span.name"
         :height "24px"
-        :font-size "17px"
+        :font-size ,theme:body-font-size
         :line-height "24px")
       `("ul.list a span:last-of-type, .list-heading span:last-of-type, table td span.detail"
         :height "17px"
-        :font-size "11px"
+        :font-size ,theme:small-font-size
         :line-height "17px"
         :color ,theme:primary-color)
       `("p.empty"
         :margin "0"
-        :font-size "17px"
+        :font-size ,theme:body-font-size
         :line-height "24px"
         :color ,theme:primary-color)
       `(hr
         :background-color ,theme:secondary-color
         :color ,theme:on-secondary-color
         :height "2px"
-        :border-radius "2px"
+        :border-radius ,(theme:corner-radius theme:theme "2px")
         :border-width "0")
       '(button
         :background "transparent"
@@ -271,7 +271,7 @@ inherited from the superclasses.")
         :color ,theme:on-primary-color
         :display "inline-block"
         :text-decoration "none"
-        :border-radius "4px"
+        :border-radius ,(theme:corner-radius theme:theme "4px")
         :border-color ,theme:primary-color
         :border-style "solid"
         :border-width "0.2em"
@@ -292,10 +292,10 @@ inherited from the superclasses.")
         :padding "0 8px"
         :margin "0"
         :border "none"
-        :border-radius "6px"
+        :border-radius ,(theme:corner-radius theme:theme "6px")
         :background-color ,theme:background-color
         :color ,theme:primary-color
-        :font-size "11px"
+        :font-size ,theme:small-font-size
         :line-height "17px")
       `(".code-select:hover"
         :background-color ,theme:background-color-
@@ -345,7 +345,7 @@ inherited from the superclasses.")
         :color "black"
         :background-color "white"
         :border "0.2em" solid ,theme:secondary-color
-        :border-radius "4px"
+        :border-radius ,(theme:corner-radius theme:theme "4px")
         :outline "none"
         :padding "0.2em"
         :margin "0.2em")
@@ -356,7 +356,7 @@ inherited from the superclasses.")
       `(pre
         :font-family ,theme:monospace-font-family
         :font-size "0.9rem"
-        :border-radius "8px"
+        :border-radius ,(theme:corner-radius theme:theme "8px")
         :overflow "auto"
         :padding "12px")
       `("pre, p code"
@@ -372,14 +372,14 @@ inherited from the superclasses.")
         :padding "0 17px 0 0"
         :text-align "left"
         :vertical-align "middle"
-        :font-size "17px"
+        :font-size ,theme:body-font-size
         :line-height "24px"
         :color ,theme:on-background-color)
       '("th:last-child, td:last-child"
         :padding-right "0")
       `(th
         :padding-bottom "7px"
-        :font-size "11px"
+        :font-size ,theme:small-font-size
         :font-weight "600"
         :line-height "17px"
         :color ,theme:primary-color)
@@ -391,7 +391,7 @@ inherited from the superclasses.")
         :background-color ,theme:background-color)
       `("tr.group th"
         :padding "55px 0 7px"
-        :font-size "24px"
+        :font-size ,theme:heading-font-size
         :line-height "37px"
         :color ,theme:on-background-color)
       '("tr.group:first-child th"
@@ -415,12 +415,12 @@ inherited from the superclasses.")
         :background-color ,theme:background-color-)
       '("table.list tbody tr:is(:hover, :has(+ tr:hover)) > td"
         :box-shadow "none")
-      '("table.list tbody tr:hover > td:first-child"
-        :border-top-left-radius "7px"
-        :border-bottom-left-radius "7px")
-      '("table.list tbody tr:hover > td:last-child"
-        :border-top-right-radius "7px"
-        :border-bottom-right-radius "7px")
+      `("table.list tbody tr:hover > td:first-child"
+        :border-top-left-radius ,(theme:corner-radius theme:theme "7px")
+        :border-bottom-left-radius ,(theme:corner-radius theme:theme "7px"))
+      `("table.list tbody tr:hover > td:last-child"
+        :border-top-right-radius ,(theme:corner-radius theme:theme "7px")
+        :border-bottom-right-radius ,(theme:corner-radius theme:theme "7px"))
       '("table.resizable-table th"
         :resize "horizontal"
         :overflow "auto")
@@ -458,7 +458,7 @@ inherited from the superclasses.")
                                    theme:background-color-)
         :backdrop-filter "saturate(180%) blur(20px)"
         :-webkit-backdrop-filter "saturate(180%) blur(20px)"
-        :border-radius "7px"
+        :border-radius ,(theme:corner-radius theme:theme "7px")
         :scrollbar-width "none")
       `(".mode-menu-bar > button.button"
         :appearance "none"
@@ -470,24 +470,24 @@ inherited from the superclasses.")
         :margin "0"
         :padding "0 11px"
         :border "none"
-        :border-radius "7px"
+        :border-radius ,(theme:corner-radius theme:theme "7px")
         :background-color "transparent"
         :color ,theme:on-background-color
-        :font-size "17px"
+        :font-size ,theme:body-font-size
         :font-weight "400"
         :line-height "24px"
         :cursor "pointer"
         :opacity "1")
       `(".mode-menu-bar > button.binding"
         :padding-right "7px"
-        :border-radius "7px 0 0 7px"
+        :border-radius ,(theme:corner-radius theme:theme "7px 0 0 7px")
         :color ,theme:primary-color
-        :font-size "11px"
+        :font-size ,theme:small-font-size
         :line-height "17px")
       `(".mode-menu-bar > button.command"
         :padding-left "7px"
         :margin-right "17px"
-        :border-radius "0 7px 7px 0")
+        :border-radius ,(theme:corner-radius theme:theme "0 7px 7px 0"))
       `(".mode-menu-bar > button.button:hover"
         :background-color ,theme:background-color
         :opacity "1")
@@ -513,7 +513,7 @@ inherited from the superclasses.")
         :padding "4px"
         :padding-left "8px"
         :padding-right "8px"
-        :border-radius "8px"
+        :border-radius ,(theme:corner-radius theme:theme "8px")
         :font-weight "bold"
         :background-color ,theme:background-color-)
       '("dd"

@@ -128,17 +128,17 @@ The list element keeps a row it has already built."
           :left "17px"
           :height "1px"
           :background-color ,theme:background-color-)
-        '("ul.messages .text"
+        `("ul.messages .text"
           :min-width "0"
           :overflow "hidden"
           :text-overflow "ellipsis"
           :white-space "nowrap"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px")
         `("ul.messages .level"
           :flex "none"
-          :font-size "11px"
+          :font-size ,theme:small-font-size
           :font-weight "600"
           :line-height "17px"
           :color ,theme:primary-color)
@@ -148,7 +148,7 @@ The list element keeps a row it has already built."
           :color ,theme:warning-color)
         `("p.empty"
           :margin "0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px"
           :color ,theme:primary-color))
       (render-menu 'nyxt/mode/message:message-mode buffer)

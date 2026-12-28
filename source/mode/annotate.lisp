@@ -550,11 +550,11 @@ A panel also follows the page beside it, so the current URL stays marked."
           :margin "0"
           :padding "0"
           :border "none"
-          :border-radius "14px"
+          :border-radius ,(theme:corner-radius theme:theme "14px")
           :appearance "none"
           :background-color "transparent"
           :color ,theme:primary-color
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "17px"
           :cursor "pointer"
           :opacity "0"
@@ -580,8 +580,8 @@ A panel also follows the page beside it, so the current URL stays marked."
           :outline "2px solid"
           :outline-color ,theme:action-color
           :outline-offset "2px")
-        '("ul.notes .meta"
-          :font-size "11px"
+        `("ul.notes .meta"
+          :font-size ,theme:small-font-size
           :line-height "17px")
         '("h1.grouped"
           :margin-bottom "0")
@@ -597,7 +597,7 @@ A panel also follows the page beside it, so the current URL stays marked."
           :cursor "pointer")
         `("section.current"
           :overflow "hidden"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :background-color ,(panel-bar-background theme:theme)
           :backdrop-filter "saturate(180%) blur(20px)"
           :-webkit-backdrop-filter "saturate(180%) blur(20px)")
