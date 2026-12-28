@@ -27,3 +27,94 @@
 :root[inDOMFullscreen] #nyxt-bottom {
   display: none !important;
 }
+
+/* The Nyxt theme. The bridge sets the attribute nyxt-theme, the font variables
+ * --nyxt-font-family and --nyxt-font-size, and the colors
+ * --nyxt-background, --nyxt-text, --nyxt-accent, --nyxt-on-accent and
+ * --nyxt-border on the root. The rules below set the design tokens of Firefox
+ * to these colors. Popups set some tokens themselves, so the rules also apply
+ * to them. */
+
+:root[nyxt-theme],
+:root[nyxt-theme] :is(menupopup, panel, tooltip) {
+  --background-color-box: var(--nyxt-background);
+  --background-color-canvas: var(--nyxt-background);
+  --text-color: var(--nyxt-text);
+  --border-color: var(--nyxt-border);
+  --border-color-interactive: var(--nyxt-border);
+  --border-color-deemphasized: var(--nyxt-border);
+  --color-accent-primary: var(--nyxt-accent);
+  --color-accent-primary-hover: var(--nyxt-accent);
+  --color-accent-primary-active: var(--nyxt-accent);
+  --color-accent-primary-selected: var(--nyxt-accent);
+  --text-color-accent-primary-selected: var(--nyxt-on-accent);
+  --focus-outline-color: var(--nyxt-accent);
+  --link-color: var(--nyxt-accent);
+  --link-color-hover: var(--nyxt-accent);
+  --link-color-active: var(--nyxt-accent);
+  --button-text-color: var(--nyxt-text);
+  --button-text-color-primary: var(--nyxt-on-accent);
+  --button-background-color: var(--nyxt-background);
+  --button-background-color-hover: var(--nyxt-accent);
+  --button-background-color-active: var(--nyxt-accent);
+  --button-border-color: var(--nyxt-border);
+  --input-text-background-color: var(--nyxt-background);
+  --input-text-color: var(--nyxt-text);
+  --panel-background-color: var(--nyxt-background);
+  --panel-text-color: var(--nyxt-text);
+  --panel-border-color: var(--nyxt-border);
+  --panel-separator-color: var(--nyxt-border);
+  --arrowpanel-background: var(--nyxt-background);
+  --arrowpanel-color: var(--nyxt-text);
+  --arrowpanel-border-color: var(--nyxt-border);
+  --tabpanel-background-color: var(--nyxt-background);
+}
+
+:root[nyxt-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[nyxt-theme="light"] {
+  color-scheme: light;
+}
+
+:root[nyxt-theme] #nyxt-bottom {
+  background-color: var(--nyxt-background);
+}
+
+/* Menus use the menu font of the system. Pages use that font as system-ui, so
+ * it is not changed. The menus of Nyxt windows get the font of the theme. */
+:root[nyxt-theme] :is(menupopup, menu, menuitem) {
+  font-family: var(--nyxt-font-family);
+  font-size: var(--nyxt-font-size);
+}
+
+/* All corners are square if the Nyxt theme has square corners. */
+
+:root[nyxt-square-corners],
+:root[nyxt-square-corners] :is(menupopup, panel, tooltip) {
+  --border-radius-xsmall: 0;
+  --border-radius-small: 0;
+  --border-radius-medium: 0;
+  --border-radius-large: 0;
+  --border-radius-xlarge: 0;
+  --border-radius-xxlarge: 0;
+  --button-border-radius: 0;
+  --panel-border-radius: 0;
+  --arrowpanel-border-radius: 0;
+  --menuitem-border-radius: 0;
+  --panel-menuitem-border-radius: 0;
+  --panel-item-button-border-radius: 0;
+  --input-text-border-radius: 0;
+  --select-border-radius: 0;
+  --toggle-border-radius: 0;
+  --tab-border-radius: 0;
+  --toolbarbutton-border-radius: 0;
+  --message-bar-border-radius: 0;
+  --card-border-radius: 0;
+}
+
+/* Firefox has no token for the corner radius of tooltips. */
+:root[nyxt-square-corners] tooltip {
+  border-radius: 0;
+}

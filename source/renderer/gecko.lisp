@@ -355,9 +355,24 @@ is set.")
           (string-right-trim "/" (or (uiop:getenv "XDG_RUNTIME_DIR") "/tmp"))
           (sb-unix:unix-getpid)))
 
+(defun theme-json (theme)
+  "Return THEME as a JSON string in the form that is read by the bridge."
+  (with-output-to-string (stream)
+    (write-json (list :dark (if (theme:dark-p theme) t :false)
+                      :square-corners (if (theme:rounded-corners-p theme) :false t)
+                      :font-family (theme:font-family theme)
+                      :font-size (theme:ui-font-size theme)
+                      :colors (list :background (theme:background-color theme)
+                                    :text (theme:on-background-color theme)
+                                    :accent (theme:action-color theme)
+                                    :on-accent (theme:on-action-color theme)
+                                    :border (theme:primary-color theme)))
+                stream)))
+
 (defun launch-firefox (browser path)
   "Start Firefox for BROWSER.
-Pass PATH to the bridge in the environment variable NYXT_GECKO_SOCKET."
+Pass PATH to the bridge in the environment variable NYXT_GECKO_SOCKET. Pass
+the theme of BROWSER in the environment variable NYXT_GECKO_THEME."
   (let ((profile (profile-directory browser))
         (log (firefox-log browser)))
     (ensure-directories-exist profile :mode #o700)
@@ -371,10 +386,12 @@ Pass PATH to the bridge in the environment variable NYXT_GECKO_SOCKET."
                          "--name" "nyxt"
                          "--class" "nyxt")
                    (firefox-arguments browser))
-           :environment (cons (format nil "NYXT_GECKO_SOCKET=~a" path)
-                              (remove-if (lambda (entry)
-                                           (str:starts-with-p "NYXT_GECKO_SOCKET=" entry))
-                                         (sb-ext:posix-environ)))
+           :environment (list* (format nil "NYXT_GECKO_SOCKET=~a" path)
+                               (format nil "NYXT_GECKO_THEME=~a" (theme-json (theme browser)))
+                               (remove-if (lambda (entry)
+                                            (or (str:starts-with-p "NYXT_GECKO_SOCKET=" entry)
+                                                (str:starts-with-p "NYXT_GECKO_THEME=" entry)))
+                                          (sb-ext:posix-environ)))
            :search nil
            :wait nil
            :input nil
@@ -759,6 +776,10 @@ variable."
     (with-handle (handle buffer)
       (call* :buffer-set-height :buffer handle :height height)))
   height)
+
+(defmethod ffi-buffer-set-background-color ((buffer gecko-buffer) color)
+  (with-handle (handle buffer)
+    (call* :buffer-set-background-color :buffer handle :color color)))
 
 (defmethod ffi-width ((buffer gecko-buffer))
   (or (third (ffi-buffer-geometry buffer)) 0))

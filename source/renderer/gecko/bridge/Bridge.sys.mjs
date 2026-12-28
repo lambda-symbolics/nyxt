@@ -49,6 +49,50 @@ const INPUT_TIMEOUT_MS = 500;
  */
 const DOCUMENT_TIMEOUT_MS = 10000;
 
+/**
+ * The system fonts of Firefox that are set to the font of the Nyxt theme.
+ * Pages use the menu font as system-ui and the other fonts in form controls,
+ * so these fonts are left out. The font of menus is set in the window style
+ * sheet.
+ */
+const THEME_FONTS = ["caption", "icon", "message-box", "small-caption", "status-bar"];
+
+/**
+ * Return the number of CSS pixels of LENGTH, a CSS length in px or pt. Return
+ * null for other units.
+ */
+function cssPixels(length) {
+  const match = /^\s*([0-9.]+)\s*(px|pt)\s*$/.exec(length ?? "");
+  if (!match) {
+    return null;
+  }
+  return parseFloat(match[1]) * (match[2] === "pt" ? 4 / 3 : 1);
+}
+
+/**
+ * Return the Nyxt theme in the environment variable NYXT_GECKO_THEME, or null.
+ * The theme is a JSON object with these fields:
+ *
+ * - dark: true if the background of the theme is dark.
+ * - square-corners: true if all corners are square.
+ * - font-family and font-size: the font of the interface. They are set as the
+ *   CSS variables --nyxt-font-family and --nyxt-font-size on the root of the
+ *   Nyxt windows.
+ * - colors: an object that maps names to CSS colors. Each color is set as the
+ *   CSS variable --nyxt-NAME on the root of the Nyxt windows.
+ */
+function readTheme() {
+  if (!Services.env.exists("NYXT_GECKO_THEME")) {
+    return null;
+  }
+  try {
+    return JSON.parse(Services.env.get("NYXT_GECKO_THEME"));
+  } catch (error) {
+    console.error("nyxt-gecko: cannot parse the theme", error);
+    return null;
+  }
+}
+
 const MODIFIER_KEYS = new Set([
   "Alt", "AltGraph", "CapsLock", "Control", "Fn", "FnLock", "Hyper", "Meta",
   "NumLock", "OS", "ScrollLock", "Shift", "Super", "Symbol", "SymbolLock",
@@ -225,8 +269,16 @@ export const NyxtBridge = {
   /** A map from windows to the text input processors used to dispatch held keys. */
   inputProcessors: new WeakMap(),
 
+  /** The Nyxt theme, or null. See readTheme. */
+  theme: null,
+
   startup(socketPath) {
     this.socketPath = socketPath;
+    this.theme = readTheme();
+    if (this.theme) {
+      this.setThemePreferences(this.theme);
+    }
+    Services.obs.addObserver(this, "browser-window-before-show");
     ChromeUtils.registerWindowActor("Nyxt", {
       parent: { esModuleURI: "resource://nyxt-gecko/NyxtParent.sys.mjs" },
       child: { esModuleURI: "resource://nyxt-gecko/NyxtChild.sys.mjs" },
@@ -237,8 +289,80 @@ export const NyxtBridge = {
   },
 
   observe(subject, topic) {
-    if (topic === "browser-delayed-startup-finished") {
+    if (topic === "browser-window-before-show") {
+      this.styleWindow(subject);
+    } else if (topic === "browser-delayed-startup-finished") {
       this.windowStarted(subject);
+    }
+  },
+
+  /* Theme. */
+
+  /**
+   * Set the default values of the Firefox preferences that follow THEME. The
+   * preferences are the color scheme of Firefox and of pages, the system
+   * colors of menus, selections and tooltips, and the system fonts. Values in
+   * the profile take precedence over these defaults.
+   */
+  setThemePreferences(theme) {
+    const prefs = Services.prefs.getDefaultBranch("");
+    const colors = theme.colors ?? {};
+    const systemColors = {
+      "ui.-moz_menuhover": colors.accent,
+      "ui.-moz_menuhovertext": colors["on-accent"],
+      "ui.highlight": colors.accent,
+      "ui.highlighttext": colors["on-accent"],
+      "ui.selecteditem": colors.accent,
+      "ui.selecteditemtext": colors["on-accent"],
+      "ui.infobackground": colors.background,
+      "ui.infotext": colors.text,
+    };
+    for (const [name, value] of Object.entries(systemColors)) {
+      if (value) {
+        prefs.setStringPref(name, value);
+      }
+    }
+    prefs.setIntPref("ui.systemUsesDarkTheme", theme.dark ? 1 : 0);
+    // 0 is dark and 1 is light.
+    prefs.setIntPref("layout.css.prefers-color-scheme.content-override",
+                     theme.dark ? 0 : 1);
+    if (theme["font-family"]) {
+      const size = cssPixels(theme["font-size"]);
+      for (const font of THEME_FONTS) {
+        prefs.setStringPref(`ui.font.${font}`, theme["font-family"]);
+        if (size) {
+          // Firefox reads the sizes of system fonts as strings.
+          prefs.setStringPref(`ui.font.${font}.size`, String(size));
+        }
+      }
+    }
+  },
+
+  /**
+   * Load the style sheet of the Nyxt windows into WIN and set the colors and
+   * the font of the theme on the root of WIN. Do nothing if WIN is already
+   * styled.
+   */
+  styleWindow(win) {
+    const root = win.document.documentElement;
+    if (root.hasAttribute("nyxt-styled")) {
+      return;
+    }
+    root.setAttribute("nyxt-styled", "true");
+    win.windowUtils.loadSheetUsingURIString(
+      "resource://nyxt-gecko/nyxt-window.css", win.windowUtils.AUTHOR_SHEET);
+    if (!this.theme) {
+      return;
+    }
+    root.setAttribute("nyxt-theme", this.theme.dark ? "dark" : "light");
+    root.toggleAttribute("nyxt-square-corners", this.theme["square-corners"] === true);
+    for (const [name, value] of Object.entries(this.theme.colors ?? {})) {
+      root.style.setProperty(`--nyxt-${name}`, value);
+    }
+    for (const name of ["font-family", "font-size"]) {
+      if (this.theme[name]) {
+        root.style.setProperty(`--nyxt-${name}`, this.theme[name]);
+      }
     }
   },
 
@@ -388,9 +512,8 @@ export const NyxtBridge = {
     this.windows.set(handle, win);
     this.windowHandles.set(win, handle);
     const doc = win.document;
+    this.styleWindow(win);
     doc.documentElement.setAttribute("nyxt", "true");
-    win.windowUtils.loadSheetUsingURIString(
-      "resource://nyxt-gecko/nyxt-window.css", win.windowUtils.AUTHOR_SHEET);
     const bottom = doc.createXULElement("vbox");
     bottom.id = "nyxt-bottom";
     doc.getElementById("browser").after(bottom);
@@ -503,6 +626,9 @@ export const NyxtBridge = {
     browser.setAttribute("nodefaultsrc", "true");
     browser.setAttribute("messagemanagergroup", "nyxt-views");
     browser.setAttribute("nyxt-kind", kind);
+    // If the document is transparent, the background of the browser element
+    // is visible.
+    browser.setAttribute("transparent", "true");
     browser.style.height = "0px";
     const bottom = doc.getElementById("nyxt-bottom");
     // The prompt is above the status buffer. The message buffer is at the
@@ -1238,6 +1364,11 @@ export const NyxtBridge = {
       return null;
     },
 
+    "buffer-set-background-color"({ buffer, color }) {
+      this.buffer(buffer).browser.style.backgroundColor = color;
+      return null;
+    },
+
     "buffer-geometry"({ buffer }) {
       const rect = this.buffer(buffer).browser.getBoundingClientRect();
       return [Math.round(rect.x), Math.round(rect.y),
@@ -1358,7 +1489,12 @@ export const NyxtBridge = {
             browser => ({
               buffer: this.browserHandles.get(browser) ?? null,
               height: browser.style.height,
+              transparent: browser.getAttribute("transparent"),
+              background: win.getComputedStyle(browser).backgroundColor,
             })),
+          theme: win.document.documentElement.getAttribute("nyxt-theme"),
+          bottomBackground: win.getComputedStyle(
+            win.document.getElementById("nyxt-bottom")).backgroundColor,
           tabs: [...win.gBrowser.tabs].map(tab => ({
             buffer: this.browserHandles.get(tab.linkedBrowser) ?? null,
             selected: tab.selected,
@@ -1377,7 +1513,7 @@ export const NyxtBridge = {
         tabConnected: entry.tab?.isConnected ?? null,
         window: (entry.window && this.windowHandles.get(entry.window)) ?? null,
       }));
-      return { windows, buffers, heldKeys: this.keyQueue.length };
+      return { windows, buffers, heldKeys: this.keyQueue.length, theme: this.theme };
     },
   },
 
