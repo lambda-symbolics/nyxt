@@ -43,7 +43,13 @@ link_tree() {
                 # not part of Firefox.
                 ;;
             "$target/firefox"|"$target/firefox-bin")
-                cp -p "$entry" "$2/$name" ;;
+                # A running launcher cannot be overwritten. Therefore a
+                # changed launcher is copied to a new file, and the new file
+                # is renamed over the old one.
+                if ! cmp -s "$entry" "$2/$name"; then
+                    cp -p "$entry" "$2/$name.new"
+                    mv -f "$2/$name.new" "$2/$name"
+                fi ;;
             "$target/defaults"|"$target/defaults/pref"|"$target/distribution")
                 mkdir -p "$2/$name"
                 link_tree "$entry" "$2/$name" ;;
