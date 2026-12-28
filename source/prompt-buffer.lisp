@@ -36,14 +36,16 @@ This height is not scaled. A row or a column name is at least this high.")
       :documentation "The window in which the prompt buffer is showing.")
      (height
       :default
-      :type (or keyword integer)
+      :type (or keyword integer (cons (eql :rows) (cons (integer 1) null)))
       :writer nil
       :reader height
       :export t
       :documentation "The height occupied by the prompt buffer.
 The options are:
-- `:default', which sets it to a third of the window's height;
-- an integer, which corresponds to the height in pixels.")
+- `:default', which sets it to a quarter of the height of the window;
+- an integer, which corresponds to the height in pixels;
+- a list (:rows N), which sets it to the height of N suggestion rows and the
+  parts of the prompt above them.")
      (prompter:history
       (prompt-buffer-generic-history *browser*)
       ;; Both set to nil since it overrides the default value.
@@ -519,14 +521,16 @@ SOURCES may contain source instances or source class names."
                  prompt-buffer))
 
 (defmethod (setf height) (value (prompt-buffer prompt-buffer))
-  (let ((content (case value
-                   (:default (round (/ (ffi-height (window prompt-buffer)) 4)))
-                   (t value))))
-    (setf (ffi-height prompt-buffer)
-          (if (and (integerp content) (<= content 0))
-              0
-              (+ content 12)))
-    (setf (slot-value prompt-buffer 'height) value)))
+  (setf (ffi-height prompt-buffer)
+        (if (and (consp value) (eq (first value) :rows))
+            (+ (prompt-head-height t) (* (second value) (prompt-row-height)))
+            (let ((content (case value
+                             (:default (round (/ (ffi-height (window prompt-buffer)) 4)))
+                             (t value))))
+              (if (and (integerp content) (<= content 0))
+                  0
+                  (+ content 12)))))
+  (setf (slot-value prompt-buffer 'height) value))
 
 (export-always 'current-source)
 (defun current-source (prompt-buffer)
@@ -730,6 +734,24 @@ columns shown before column editing."
       (copy-seq text)
       ""))
 
+(-> prompt-row-height () integer)
+(defun prompt-row-height ()
+  "Return the height of a suggestion row in pixels for the current theme."
+  (max (theme:ui-pixels (theme *browser*) +prompt-row-height+) +prompt-line-height+))
+
+(-> prompt-head-height (t) integer)
+(defun prompt-head-height (header-p)
+  "Return the height in pixels of the parts of a prompt buffer above the first row.
+These parts are the input area, the space above the first source, the name of
+the source and, if HEADER-P is true, the column names."
+  (let ((theme (theme *browser*)))
+    (+ (theme:ui-pixels theme +prompt-area-height+)
+       (theme:ui-pixels theme +prompt-suggestions-padding+)
+       (theme:ui-pixels theme +prompt-source-name-height+)
+       (if header-p
+           (max (theme:ui-pixels theme +prompt-header-height+) +prompt-line-height+)
+           0))))
+
 (-> prompt-suggestion-window (prompt-buffer &optional (maybe prompter:source))
     (integer 1))
 (defun prompt-suggestion-window (prompt-buffer &optional source)
@@ -737,16 +759,10 @@ columns shown before column editing."
 The rows fill the height of PROMPT-BUFFER below the input area, the name of the
 source and the column names. The column names are left out if SOURCE has only
 one column. The result is at least 1."
-  (let* ((theme (theme *browser*))
-         (header-p (or (null source)
-                       (not (sera:single (prompter:active-attributes-keys source)))))
-         (header (max (theme:ui-pixels theme +prompt-header-height+) +prompt-line-height+))
-         (row (max (theme:ui-pixels theme +prompt-row-height+) +prompt-line-height+))
-         (used (+ (theme:ui-pixels theme +prompt-area-height+)
-                  (theme:ui-pixels theme +prompt-suggestions-padding+)
-                  (theme:ui-pixels theme +prompt-source-name-height+)
-                  (if header-p header 0))))
-    (max 1 (floor (- (ffi-height prompt-buffer) used) row))))
+  (let ((header-p (or (null source)
+                      (not (sera:single (prompter:active-attributes-keys source))))))
+    (max 1 (floor (- (ffi-height prompt-buffer) (prompt-head-height header-p))
+                  (prompt-row-height)))))
 
 (-> prompt-source-name (prompter:source) string)
 (defun prompt-source-name (source)
