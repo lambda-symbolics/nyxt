@@ -3,6 +3,29 @@
 
 (in-package :nyxt)
 
+;;; These heights are in pixels before the `theme:ui-spacing-scale' of the
+;;; theme. The style of prompt buffers uses them, and so does
+;;; `prompt-suggestion-window'.
+
+(defconstant +prompt-area-height+ 40
+  "The height of the area of a prompt buffer that contains the input field.")
+
+(defconstant +prompt-suggestions-padding+ 7
+  "The space above the first source of a prompt buffer.")
+
+(defconstant +prompt-source-name-height+ 28
+  "The height of the line that contains the name of a source.")
+
+(defconstant +prompt-header-height+ 24
+  "The height of the column names of a source.")
+
+(defconstant +prompt-row-height+ 28
+  "The height of a suggestion row.")
+
+(defconstant +prompt-line-height+ 16
+  "The line height of the text in suggestion rows and in column names.
+This height is not scaled. A row or a column name is at least this high.")
+
 (eval-always
   (define-class prompt-buffer
       (network-buffer input-buffer modable-auxiliary-buffer prompter:prompter)
@@ -173,7 +196,7 @@ A `user-interface:element'.")
           :display "grid"
           :grid-template-columns "auto auto minmax(0, 1fr) auto auto"
           :align-items "center"
-          :height ,(theme:ui-length theme:theme 40)
+          :height ,(theme:ui-length theme:theme +prompt-area-height+)
           :gap ,(theme:ui-length theme:theme 8)
           :padding ,(theme:ui-length theme:theme 0 8)
           :background-color "transparent"
@@ -294,7 +317,7 @@ A `user-interface:element'.")
           :color ,theme:on-secondary-color)
         `("#suggestions"
           :overflow "hidden"
-          :padding-top ,(theme:ui-length theme:theme 7)
+          :padding-top ,(theme:ui-length theme:theme +prompt-suggestions-padding+)
           :color ,theme:on-background-color)
         `(".source"
           :padding ,(theme:ui-length theme:theme 0 8))
@@ -305,11 +328,11 @@ A `user-interface:element'.")
           :align-items "center"
           :justify-content "space-between"
           :gap ,(theme:ui-length theme:theme 5)
-          :height ,(theme:ui-length theme:theme 28)
+          :height ,(theme:ui-length theme:theme +prompt-source-name-height+)
           :color ,theme:on-background-color
           :font-size ,theme:ui-font-size
           :font-weight "400"
-          :line-height ,(theme:ui-length theme:theme 28))
+          :line-height ,(theme:ui-length theme:theme +prompt-source-name-height+))
         `(".source-name > div"
           :display "flex"
           :align-items "center"
@@ -360,7 +383,7 @@ A `user-interface:element'.")
           :table-layout "fixed"
           :font-size ,theme:ui-font-size
           :font-weight "400"
-          :line-height "16px")
+          :line-height ,(format nil "~apx" +prompt-line-height+))
         `(".source-content th, .source-content td"
           :border "none"
           :overflow "hidden"
@@ -369,16 +392,16 @@ A `user-interface:element'.")
           :text-align "left"
           :vertical-align "middle")
         `(".source-content th"
-          :height ,(theme:ui-length theme:theme 24)
+          :height ,(theme:ui-length theme:theme +prompt-header-height+)
           :padding ,(theme:ui-length theme:theme 0 12)
           :background-color "transparent"
           :color ,theme:primary-color
           :font-size ,theme:small-font-size
           :font-weight "600"
-          :line-height "16px"
+          :line-height ,(format nil "~apx" +prompt-line-height+)
           :box-shadow ,(format nil "inset 0 -1px 0 ~a" theme:background-color-))
         `(".source-content td"
-          :height ,(theme:ui-length theme:theme 28)
+          :height ,(theme:ui-length theme:theme +prompt-row-height+)
           :padding ,(theme:ui-length theme:theme 0 12)
           :color ,theme:on-background-color
           :font-weight "400")
@@ -707,10 +730,23 @@ columns shown before column editing."
       (copy-seq text)
       ""))
 
-(-> prompt-suggestion-window () integer)
-(defun prompt-suggestion-window ()
-  "Return how many rows a regular source shows."
-  8)
+(-> prompt-suggestion-window (prompt-buffer &optional (maybe prompter:source))
+    (integer 1))
+(defun prompt-suggestion-window (prompt-buffer &optional source)
+  "Return how many rows a regular source shows in PROMPT-BUFFER.
+The rows fill the height of PROMPT-BUFFER below the input area, the name of the
+source and the column names. The column names are left out if SOURCE has only
+one column. The result is at least 1."
+  (let* ((theme (theme *browser*))
+         (header-p (or (null source)
+                       (not (sera:single (prompter:active-attributes-keys source)))))
+         (header (max (theme:ui-pixels theme +prompt-header-height+) +prompt-line-height+))
+         (row (max (theme:ui-pixels theme +prompt-row-height+) +prompt-line-height+))
+         (used (+ (theme:ui-pixels theme +prompt-area-height+)
+                  (theme:ui-pixels theme +prompt-suggestions-padding+)
+                  (theme:ui-pixels theme +prompt-source-name-height+)
+                  (if header-p header 0))))
+    (max 1 (floor (- (ffi-height prompt-buffer) used) row))))
 
 (-> prompt-source-name (prompter:source) string)
 (defun prompt-source-name (source)
@@ -741,8 +777,9 @@ active key. Reading these does not start asynchronous attribute work."
 (-> prompt-visible-rows (prompt-buffer prompter:source) list)
 (defun prompt-visible-rows (prompt-buffer source)
   "Return (INDEX SUGGESTION ATTRIBUTES) for each row SOURCE shows.
-A composite source shows every suggestion. A regular source shows eight
-rows, starting three before the cursor once the cursor is that far down.
+A composite source shows every suggestion. A regular source shows as many rows
+as `prompt-suggestion-window' returns. The rows start a little less than half of
+that count before the cursor once the cursor is that far down.
 The cursor is the prompt's current position, including when SOURCE is not
 the current source."
   (if (typep source 'prompter:composite-source)
@@ -751,7 +788,7 @@ the current source."
             collect (list index
                           suggestion
                           (prompt-row-attributes source suggestion)))
-      (let* ((window (prompt-suggestion-window))
+      (let* ((window (prompt-suggestion-window prompt-buffer source))
              (start (max 0
                          (- (or (prompter:current-suggestion-position prompt-buffer)
                                 0)
