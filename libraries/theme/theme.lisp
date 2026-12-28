@@ -73,6 +73,14 @@
    (surface-color
     :documentation "Frosted fill for a panel, the status bar, and the prompt.
 When omitted, an 88% mix of `background-color-' over transparency, so a blur shows the page through it.")
+   (url-field-color
+    :documentation "The background color of the URL field of the status buffer.
+If omitted, it defaults to `background-color+'.")
+   (on-url-field-color
+    :documentation "The color of the text in the URL field of the status buffer.
+If omitted, it defaults to `on-background-color' if `url-field-color' is omitted
+too. Otherwise, it defaults to black or white, whichever contrasts more with
+`url-field-color'.")
    (font-family
     "Public Sans"
     :documentation "The font family to use by default.")
@@ -152,6 +160,15 @@ If NIL, all corners are square. See `corner-radius'."))
                    (dark-p theme)
                    (slot-value theme 'background-color-))
               (slot-value theme 'button-color))))
+  (unless (slot-value theme 'on-url-field-color)
+    (setf (slot-value theme 'on-url-field-color)
+          (if (slot-value theme 'url-field-color)
+              (contrasting-color (slot-value theme 'url-field-color))
+              (slot-value theme 'on-background-color))))
+  (unless (slot-value theme 'url-field-color)
+    (setf (slot-value theme 'url-field-color)
+          (or (slot-value theme 'background-color+)
+              (slot-value theme 'background-color))))
   (unless (slot-value theme 'surface-color)
     (let ((color (or (slot-value theme 'background-color-)
                      (slot-value theme 'background-color))))

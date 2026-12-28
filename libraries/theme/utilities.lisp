@@ -35,3 +35,20 @@
           (contrast-ratio color "black"))
       "white"
       "black"))
+
+(serapeum:-> mix-colors ((or string integer cl-colors-ng:rgb cl-colors-ng:hsv)
+                         (or string integer cl-colors-ng:rgb cl-colors-ng:hsv)
+                         (real 0 1))
+             string)
+(export-always 'mix-colors)
+(defun mix-colors (color-1 color-2 weight)
+  "Return a mix of COLOR-1 and COLOR-2 as a hexadecimal RGB string.
+WEIGHT is the part of COLOR-1 in the mix, from 0 to 1. The colors are mixed in
+the sRGB space, like the CSS function color-mix with \"in srgb\"."
+  (let ((rgb (cl-colors-ng:rgb-combination color-1 color-2 (- 1 weight))))
+    (flet ((octet (component)
+             (round (* 255 component))))
+      (format nil "#~2,'0X~2,'0X~2,'0X"
+              (octet (cl-colors-ng:rgb-red rgb))
+              (octet (cl-colors-ng:rgb-green rgb))
+              (octet (cl-colors-ng:rgb-blue rgb))))))
