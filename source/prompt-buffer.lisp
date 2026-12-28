@@ -1277,26 +1277,16 @@ Leave the prompt stack when waiting ends, including when the prompt fails."
     (unwind-protect
          (progn
            (show-prompt-buffer prompt-buffer)
-           ;; A return writes the result before the interrupt. Take the result
-           ;; when both are waiting so a completed prompt is not reported as a
-           ;; cancel.
-           (loop
-             (multiple-value-bind (results received-p)
-                 (lparallel.queue:try-pop-queue (prompter:result-channel prompt-buffer)
-                                                :timeout 0)
-               (when received-p
-                 (return results)))
-             (multiple-value-bind (interrupted received-p)
-                 (lparallel.queue:try-pop-queue (prompter:interrupt-channel prompt-buffer)
-                                                :timeout 0.05)
-               (declare (ignore interrupted))
-               (when received-p
-                 (multiple-value-bind (results result-received-p)
-                     (lparallel.queue:try-pop-queue (prompter:result-channel prompt-buffer)
-                                                    :timeout 0)
-                   (if result-received-p
-                       (return results)
-                       (error 'prompt-buffer-canceled)))))))
+           ;; `prompter:destroy' writes to the interrupt channel once. A return
+           ;; writes the result before it calls `prompter:destroy'. If there is
+           ;; no result after the interrupt, the prompt was canceled.
+           (lparallel.queue:pop-queue (prompter:interrupt-channel prompt-buffer))
+           (multiple-value-bind (results received-p)
+               (lparallel.queue:try-pop-queue (prompter:result-channel prompt-buffer)
+                                              :timeout 0)
+             (if received-p
+                 results
+                 (error 'prompt-buffer-canceled))))
       (unless (input-finished-p prompt-buffer)
         (ignore-errors (prompter:destroy prompt-buffer)))
       (when (and (window prompt-buffer)
