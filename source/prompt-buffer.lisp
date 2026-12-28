@@ -290,7 +290,8 @@ A `user-interface:element'.")
           :outline-color ,theme:action-color
           :outline-offset "0")
         `("#close-button button:hover"
-          :background-color ,theme:secondary-color)
+          :background-color ,theme:secondary-color
+          :color ,theme:on-secondary-color)
         `("#suggestions"
           :overflow "hidden"
           :padding-top "7px"
