@@ -225,7 +225,9 @@ listed and chosen from with the command `set-action-on-return' (bound to
 If N is negative, go to previous pages instead."
   (unless (= 0 n)
     (prompter:next-suggestion prompt-buffer
-                              (* n (nyxt::prompt-suggestion-window)))
+                              (* n (nyxt::prompt-suggestion-window
+                                    prompt-buffer
+                                    (nyxt::current-source prompt-buffer))))
     (prompt-render-suggestions prompt-buffer)))
 
 (define-command-prompt contract (prompt-buffer &key (delta 10))
