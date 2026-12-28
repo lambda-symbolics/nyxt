@@ -28,6 +28,10 @@ The default is 57 pixels times the `theme:ui-spacing-scale' of the theme.")
    (show-tabs-p
     t
     :documentation "Whether the status buffer lists open buffers as tabs.")
+   (show-buttons-p
+    t
+    :documentation "Whether the status buffer shows the buttons that go back, go
+forward, reload and execute a command. See `format-status-buttons'.")
    (glyph-left (gethash "left.svg" *static-data*))
    (glyph-right (gethash "right.svg" *static-data*))
    (glyph-reload (gethash "reload.svg" *static-data*))
@@ -574,12 +578,14 @@ To override all that is displayed on STATUS, redefine this method. To partially
 override it, redefine methods such as `format-status-url',
 `format-status-tabs', or `format-status-new-buffer'.
 
-The tab list is omitted when `show-tabs-p' is nil."
+The tab list is omitted if `show-tabs-p' is nil. The buttons are omitted if
+`show-buttons-p' is nil."
   (let* ((buffer (buffer (window status))))
     (spinneret:with-html-string
       (:div :id "container"
-            (:div :id "controls"
-                  (format-status-buttons status))
+            (when (show-buttons-p status)
+              (:div :id "controls"
+                    (format-status-buttons status)))
             (:div :id "url"
                   (format-status-load-status status)
                   (format-status-url status))
