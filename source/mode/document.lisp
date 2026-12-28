@@ -220,18 +220,18 @@ URL is a string."
       (:nstyle
         '(h1
           :margin "0")
-        '(.url
+        `(.url
           :max-width "80ch"
           :margin "17px 0 0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px"
           :overflow-wrap "anywhere")
-        '(img
+        `(img
           :display "block"
           :width "222px"
           :height "auto"
           :margin-top "37px"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :image-rendering "pixelated"))
       (:h1 "QR code")
       (if png-bytes
@@ -678,7 +678,7 @@ This is the heading the outline marks."
                                        :box-sizing "border-box"
                                        :border "1px solid"
                                        :border-color ,theme:action-color
-                                       :border-radius "4px"
+                                       :border-radius ,(theme:corner-radius theme:theme "4px")
                                        :background-color
                                        ,(let ((rgb (cl-colors-ng:as-rgb theme:action-color)))
                                           (format nil "rgb(~d ~d ~d / 0.18)"
@@ -699,7 +699,7 @@ This is the heading the outline marks."
                           :background-color "#ffffff"
                           :border "1px solid"
                           :border-color ,theme:action-color
-                          :border-radius "1px"
+                          :border-radius ,(theme:corner-radius theme:theme "1px")
                           :box-shadow "0 0 0 0.5px rgba(0, 0, 0, 0.16)"
                           :pointer-events "none"
                           :z-index ,(expt 2 30)))))

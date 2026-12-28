@@ -892,14 +892,14 @@ callbacks, so this also puts the scroll reporter back."
         :height "auto"
         :pointer-events "none"
         :-webkit-user-drag "none")
-      '("#minimap-viewport"
+      `("#minimap-viewport"
         :position "absolute"
         :top "0"
         :left "0"
         :display "none"
         :box-sizing "border-box"
         :overflow "hidden"
-        :border-radius "2px"
+        :border-radius ,(theme:corner-radius theme:theme "2px")
         :pointer-events "none"))
     (:div :id "minimap"
           (:div :id "minimap-frame"

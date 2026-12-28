@@ -101,7 +101,7 @@ opaque badge with a halo so the letters stay readable on any page."
         :background-color ,background
         :color ,foreground
         :font-family ,theme:monospace-font-family
-        :font-size "12px"
+        :font-size ,theme:ui-font-size
         :font-weight "bold"
         :font-variant-ligatures "none"
         :letter-spacing "0.02em"
@@ -115,7 +115,7 @@ opaque badge with a halo so the letters stay readable on any page."
                             (y-translation mode))
         :padding "0 3px"
         :border-color ,theme:primary-color+
-        :border-radius "3px"
+        :border-radius ,(theme:corner-radius theme:theme "3px")
         :border-width "2px"
         :border-style "solid"
         :opacity "1"

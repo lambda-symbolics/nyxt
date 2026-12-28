@@ -174,11 +174,11 @@ The handlers are the ones `status-buffer' uses for its tabs."
           :margin "0"
           :padding "0"
           :border "none"
-          :border-radius "14px"
+          :border-radius ,(theme:corner-radius theme:theme "14px")
           :appearance "none"
           :background-color "transparent"
           :color ,theme:primary-color
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "17px"
           :cursor "pointer"
           :opacity "0"
@@ -194,7 +194,7 @@ The handlers are the ones `status-buffer' uses for its tabs."
           :outline-offset "2px")
         `("p.empty"
           :margin "0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px"
           :color ,theme:primary-color))
       (render-menu 'buffer-listing-mode listing-buffer)

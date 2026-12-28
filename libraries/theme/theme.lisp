@@ -78,7 +78,26 @@ When omitted, an 88% mix of `background-color-' over transparency, so a blur sho
     :documentation "The font family to use by default.")
    (monospace-font-family
     "DejaVu Sans Mono"
-    :documentation "The monospace font family to use by default."))
+    :documentation "The monospace font family to use by default.")
+   (ui-font-size
+    "13px"
+    :documentation "The font size of the status, message and prompt buffers and of hints.")
+   (small-font-size
+    "11px"
+    :documentation "The font size of labels and other secondary text.")
+   (body-font-size
+    "17px"
+    :documentation "The font size of the body text of Nyxt pages.")
+   (heading-font-size
+    "24px"
+    :documentation "The font size of the headings of Nyxt pages.")
+   (title-font-size
+    "37px"
+    :documentation "The font size of the titles of Nyxt pages.")
+   (rounded-corners-p
+    t
+    :documentation "True if the corners of UI elements are rounded.
+If NIL, all corners are square. See `corner-radius'."))
   (:export-class-name-p t)
   (:export-accessor-names-p t)
   (:export-predicate-name-p t))
@@ -144,6 +163,12 @@ When omitted, an 88% mix of `background-color-' over transparency, so a blur sho
 (defmethod dark-p ((theme theme))
   "Whether the theme is dark."
   (when (string= "white" (contrasting-color (background-color theme))) t))
+
+(export-always 'corner-radius)
+(defun corner-radius (theme radius)
+  "Return RADIUS if THEME has rounded corners. Otherwise, return 0.
+RADIUS is a CSS length or a number of pixels."
+  (if (rounded-corners-p theme) radius 0))
 
 (export-always 'palette)
 (defmethod palette ((theme theme))

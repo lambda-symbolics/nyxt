@@ -437,7 +437,7 @@ to the next."
           :margin-bottom "17px")
         `("p.lead"
           :margin "0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px"
           :color ,theme:primary-color)
         '(.page
@@ -455,7 +455,7 @@ to the next."
           :border-radius "0"
           :background-color "transparent"
           :color ,theme:on-background-color
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px"
           :text-align "left"
@@ -473,13 +473,13 @@ to the next."
           :overflow "hidden"
           :text-overflow "ellipsis"
           :white-space "nowrap")
-        '("table.settings td.setting span.name"
+        `("table.settings td.setting span.name"
           :height "24px"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px")
         `("table.settings td.setting span.detail"
           :height "17px"
-          :font-size "11px"
+          :font-size ,theme:small-font-size
           :line-height "17px"
           :color ,theme:primary-color)
         '("table.settings td.control"
@@ -498,7 +498,7 @@ to the next."
         `("table.settings tr.group th"
           :height "auto"
           :padding "55px 0 7px"
-          :font-size "24px"
+          :font-size ,theme:heading-font-size
           :font-weight "600"
           :line-height "37px"
           :color ,theme:on-background-color
@@ -514,7 +514,7 @@ to the next."
           :height "28px"
           :margin "0"
           :padding "2px"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :background-color ,theme:background-color-
           :vertical-align "middle")
         `("table.settings .radio-label"
@@ -524,8 +524,8 @@ to the next."
           :height "24px"
           :margin "0"
           :padding "0 11px"
-          :border-radius "5px"
-          :font-size "17px"
+          :border-radius ,(theme:corner-radius theme:theme "5px")
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px"
           :color ,theme:on-background-color
@@ -561,7 +561,7 @@ to the next."
           :flex-direction "column")
         `("table.settings .side .label"
           :margin "0 0 7px"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "600"
           :line-height "24px"
           :color ,theme:on-background-color)
@@ -574,7 +574,7 @@ to the next."
           :min-height "55px"
           :margin "0"
           :padding "7px"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :background-color ,theme:background-color-)
         '("table.settings .stack button.chip"
           :width "100%"
@@ -597,11 +597,11 @@ to the next."
           :margin "0"
           :padding "0 11px"
           :border "none"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :background-color ,theme:button-color
           :box-shadow ,(format nil "inset 0 0 0 1px ~a" theme:background-color-)
           :color ,theme:on-background-color
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px"
           :cursor "grab"
@@ -627,11 +627,11 @@ to the next."
           :margin "0"
           :padding "0 11px"
           :border "none"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :background-color ,theme:button-color
           :box-shadow ,(format nil "inset 0 0 0 1px ~a" theme:background-color-)
           :color ,theme:on-background-color
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px"
           :cursor "pointer")
@@ -652,7 +652,7 @@ to the next."
           :flex-direction "column"
           :width "100%"
           :margin-top "7px")
-        '("table.settings .theme-choice"
+        `("table.settings .theme-choice"
           :display "flex"
           :justify-content "space-between"
           :align-items "center"
@@ -662,11 +662,11 @@ to the next."
           :height "28px"
           :margin "0"
           :padding "0 11px"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :cursor "pointer"
           :user-select "none")
-        '("table.settings .theme-name"
-          :font-size "17px"
+        `("table.settings .theme-name"
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px"
           :text-align "left"
@@ -676,11 +676,11 @@ to the next."
           :align-items "center"
           :gap "7px"
           :margin-left "auto")
-        '("table.settings .theme-swatch"
+        `("table.settings .theme-swatch"
           :width "17px"
           :height "17px"
           :flex "none"
-          :border-radius "5px"
+          :border-radius ,(theme:corner-radius theme:theme "5px")
           :box-shadow "inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent)")
         `("table.settings .theme-choice:hover"
           :background-color ,theme:background-color-)
@@ -841,9 +841,7 @@ to the next."
    (spinneret:with-html-string
      (:nstyle
       (style buffer)
-      (notice-css theme:primary-color
-                  theme:on-background-color
-                  theme:monospace-font-family))
+      (notice-css theme:theme))
      (:h1 "Certificate error")
      (:p :class "detail" (render-url url))
      (:p :class "summary"
@@ -865,9 +863,7 @@ compromised."))
       (:title "Page could not be loaded")
       (:nstyle
        (style buffer)
-       (notice-css theme:primary-color
-                   theme:on-background-color
-                   theme:monospace-font-family)))
+       (notice-css theme:theme)))
      (:body
       (:h1 "Page could not be loaded")
       (:p :class "detail" url-string)
@@ -936,11 +932,11 @@ The value is saved to clipboard."
           :height "91px"
           :flex "none"
           :margin-right "17px")
-        '(".logo svg"
+        `(".logo svg"
           :display "block"
           :width "91px"
           :height "91px"
-          :border-radius "7px")
+          :border-radius ,(theme:corner-radius theme:theme "7px"))
         `(".logo svg path"
           :fill ,theme:on-logo-color)
         '(.actions
@@ -959,10 +955,10 @@ The value is saved to clipboard."
           :margin "0"
           :padding "0 17px"
           :border "none"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :background-color ,theme:button-color
           :color ,theme:on-background-color
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px"
           :white-space "nowrap"
@@ -984,7 +980,7 @@ The value is saved to clipboard."
           :opacity "1")
         `("button.set-url .binding, button.execute-command .binding"
           :flex "none"
-          :font-size "11px"
+          :font-size ,theme:small-font-size
           :font-weight "400"
           :line-height "17px"
           :color ,theme:primary-color)
@@ -995,12 +991,12 @@ The value is saved to clipboard."
           :bottom "37px"
           :margin "0"
           :text-align "right"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px"
           :color ,theme:on-background-color)
         `(.program-name
           :color ,theme:action-color
-          :font-size "24px"
+          :font-size ,theme:heading-font-size
           :font-weight "600"
           :line-height "24px"))
       (:div :class "start"
@@ -1132,7 +1128,7 @@ clipboard."
               :margin "0")
             `(.note
               :margin "7px 0 0"
-              :font-size "11px"
+              :font-size ,theme:small-font-size
               :line-height "17px"
               :color ,theme:primary-color)
             '(ul.facts
@@ -1158,25 +1154,25 @@ clipboard."
               :overflow "hidden"
               :text-overflow "ellipsis"
               :white-space "nowrap")
-            '("ul.facts span.name"
+            `("ul.facts span.name"
               :height "24px"
-              :font-size "17px"
+              :font-size ,theme:body-font-size
               :line-height "24px")
             `("ul.facts span.value"
               :height "17px"
-              :font-size "11px"
+              :font-size ,theme:small-font-size
               :line-height "17px"
               :color ,theme:primary-color)
             `(h2
               :margin "55px 0 7px"
-              :font-size "24px"
+              :font-size ,theme:heading-font-size
               :font-weight "600"
               :line-height "37px"
               :color ,theme:on-background-color)
             `(.features
               :margin "0"
               :font-family ,theme:monospace-font-family
-              :font-size "11px"
+              :font-size ,theme:small-font-size
               :line-height "17px"
               :overflow-wrap "anywhere"
               :color ,theme:primary-color))

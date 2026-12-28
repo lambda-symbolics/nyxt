@@ -62,10 +62,10 @@ Gemini support is a bit more brittle, but you can override `line->html' for
               :margin "1px 0"
               :padding "0 7px"
               :border "none"
-              :border-radius "7px"
+              :border-radius ,(theme:corner-radius theme:theme "7px")
               :background-color ,theme:background-color-
               :color ,theme:on-background-color
-              :font-size "17px"
+              :font-size ,theme:body-font-size
               :font-weight "400"
               :line-height "24px"
               :text-decoration "none")
@@ -92,7 +92,7 @@ Gemini support is a bit more brittle, but you can override `line->html' for
             `(.error
               :background-color ,theme:background-color-
               :color ,theme:warning-color
-              :border-radius "7px"
+              :border-radius ,(theme:corner-radius theme:theme "7px")
               :padding "7px 17px"))))
   (:toggler-command-p nil))
 

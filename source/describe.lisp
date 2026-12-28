@@ -230,10 +230,10 @@ Otherwise prompt for matches."
               :overflow "hidden"
               :text-overflow "ellipsis"
               :white-space "nowrap")
-            '(.summary
+            `(.summary
               :max-width "80ch"
               :margin "17px 0"
-              :font-size "17px"
+              :font-size ,theme:body-font-size
               :line-height "24px"))
           (:h1 (variable-display-name input))
           (:p :class "summary" "This name refers to more than one thing.")
@@ -358,10 +358,10 @@ Otherwise prompt for matches."
     (str:trim (str:replace-all (string #\Newline) " "
                                (prini-to-string value :pretty nil :circle t)))))
 
-(-> describe-value-css (string string string string) (values string &optional))
-(defun describe-value-css (primary on-background action background-)
+(-> describe-value-css (theme:theme) (values string &optional))
+(defun describe-value-css (theme)
   "Return the stylesheet for a value's type line and structure.
-PRIMARY, ON-BACKGROUND, ACTION, and BACKGROUND- are the theme colors."
+THEME is a `theme:theme'."
   (reduce #'uiop:strcat
           (mapcar #'lass:compile-and-write
                   (list
@@ -370,33 +370,33 @@ PRIMARY, ON-BACKGROUND, ACTION, and BACKGROUND- are the theme colors."
                      :flex-wrap "wrap"
                      :gap "7px 17px"
                      :margin "17px 0 0"
-                     :font-size "11px"
+                     :font-size ,(theme:small-font-size theme)
                      :line-height "17px"
-                     :color ,primary)
+                     :color ,(theme:primary-color theme))
                    `(".facts a"
-                     :color ,primary
+                     :color ,(theme:primary-color theme)
                      :text-decoration "none"
                      :opacity "1")
                    `(".facts a:hover"
-                     :color ,action
+                     :color ,(theme:action-color theme)
                      :opacity "1")
                    `(".facts a:focus-visible"
                      :outline "2px solid"
-                     :outline-color ,action
+                     :outline-color ,(theme:action-color theme)
                      :outline-offset "2px")
                    `(h2
                      :margin "55px 0 7px"
-                     :font-size "24px"
+                     :font-size ,(theme:heading-font-size theme)
                      :font-weight "600"
                      :line-height "37px"
-                     :color ,on-background)
+                     :color ,(theme:on-background-color theme))
                    '("h2:first-of-type"
                      :margin-top "37px")
-                   '(.value
+                   `(.value
                      :margin "0"
                      :min-width "0"
                      :max-width "100%"
-                     :font-size "17px"
+                     :font-size ,(theme:body-font-size theme)
                      :line-height "24px")
                    '(".value div"
                      :max-width "100%"
@@ -406,15 +406,15 @@ PRIMARY, ON-BACKGROUND, ACTION, and BACKGROUND- are the theme colors."
                      :padding "0"
                      :border-radius "0"
                      :background-color "transparent"
-                     :color ,on-background
-                     :font-size "17px"
+                     :color ,(theme:on-background-color theme)
+                     :font-size ,(theme:body-font-size theme)
                      :line-height "24px")
                    '(".value ul"
                      :list-style "none"
                      :margin "0"
                      :padding "0")
-                   '(".value li"
-                     :font-size "17px"
+                   `(".value li"
+                     :font-size ,(theme:body-font-size theme)
                      :line-height "24px")
                    '(".value dl"
                      :display "block"
@@ -424,10 +424,10 @@ PRIMARY, ON-BACKGROUND, ACTION, and BACKGROUND- are the theme colors."
                      :padding "0"
                      :border-radius "0"
                      :background-color "transparent"
-                     :font-size "17px"
+                     :font-size ,(theme:body-font-size theme)
                      :font-weight "400"
                      :line-height "24px"
-                     :color ,on-background)
+                     :color ,(theme:on-background-color theme))
                    '(".value dt:first-of-type"
                      :margin-top "0")
                    `(".value dd"
@@ -435,25 +435,25 @@ PRIMARY, ON-BACKGROUND, ACTION, and BACKGROUND- are the theme colors."
                      :max-width "100%"
                      :min-width "0"
                      :overflow-x "auto"
-                     :font-size "11px"
+                     :font-size ,(theme:small-font-size theme)
                      :line-height "17px"
-                     :color ,primary)
+                     :color ,(theme:primary-color theme))
                    `(".value dd li, .value dd code, .value dd a, .value dd pre"
-                     :font-size "11px"
+                     :font-size ,(theme:small-font-size theme)
                      :line-height "17px"
-                     :color ,primary)
+                     :color ,(theme:primary-color theme))
                    `(".value a, .value a.link"
-                     :color ,on-background
+                     :color ,(theme:on-background-color theme)
                      :text-decoration "none"
                      :opacity "1")
                    '(".value a:hover"
                      :opacity "1")
                    `(".value a:focus-visible"
                      :outline "2px solid"
-                     :outline-color ,action
+                     :outline-color ,(theme:action-color theme)
                      :outline-offset "2px")
                    `(".value dd a, .value dd a.link"
-                     :color ,primary)
+                     :color ,(theme:primary-color theme))
                    '(".value table"
                      :width "auto"
                      :margin "0"
@@ -466,8 +466,8 @@ PRIMARY, ON-BACKGROUND, ACTION, and BACKGROUND- are the theme colors."
                      :border "none"
                      :border-radius "0"
                      :background-color "transparent"
-                     :color ,on-background
-                     :font-size "17px"
+                     :color ,(theme:on-background-color theme)
+                     :font-size ,(theme:body-font-size theme)
                      :font-weight "400"
                      :line-height "24px"
                      :text-align "left"
@@ -475,30 +475,30 @@ PRIMARY, ON-BACKGROUND, ACTION, and BACKGROUND- are the theme colors."
                      :padding "0 17px 0 0"
                      :height "44px"
                      :white-space "nowrap"
-                     :box-shadow ,(format nil "inset 0 -1px 0 ~a" background-))
+                     :box-shadow ,(format nil "inset 0 -1px 0 ~a" (theme:background-color- theme)))
                    `(".value th"
                      :height "auto"
                      :padding "0 17px 7px 0"
-                     :font-size "11px"
+                     :font-size ,(theme:small-font-size theme)
                      :font-weight "600"
                      :line-height "17px"
-                     :color ,primary
+                     :color ,(theme:primary-color theme)
                      :box-shadow "none")
                    '(".value th:last-child, .value td:last-child"
                      :padding-right "0")
                    '(".value tr:last-child td, .value tr:last-child th"
                      :box-shadow "none")
                    `(".value tbody tr:hover td"
-                     :background-color ,background-
+                     :background-color ,(theme:background-color- theme)
                      :box-shadow "none")
                    '(".value tbody tr:has(+ tr:hover) td"
                      :box-shadow "none")
-                   '(".value tbody tr:hover td:first-child"
-                     :border-top-left-radius "7px"
-                     :border-bottom-left-radius "7px")
-                   '(".value tbody tr:hover td:last-child"
-                     :border-top-right-radius "7px"
-                     :border-bottom-right-radius "7px")))))
+                   `(".value tbody tr:hover td:first-child"
+                     :border-top-left-radius ,(theme:corner-radius theme "7px")
+                     :border-bottom-left-radius ,(theme:corner-radius theme "7px"))
+                   `(".value tbody tr:hover td:last-child"
+                     :border-top-right-radius ,(theme:corner-radius theme "7px")
+                     :border-bottom-right-radius ,(theme:corner-radius theme "7px"))))))
 
 (define-internal-page describe-value
     (&key id)
@@ -512,15 +512,12 @@ PRIMARY, ON-BACKGROUND, ACTION, and BACKGROUND- are the theme colors."
           :overflow "hidden"
           :text-overflow "ellipsis"
           :white-space "nowrap")
-        '(.summary
+        `(.summary
           :max-width "80ch"
           :margin "17px 0 0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px")
-        (describe-value-css theme:primary-color
-                            theme:on-background-color
-                            theme:action-color
-                            theme:background-color-))
+        (describe-value-css theme:theme))
       (if value
           (progn
             (:h1 (value-title value))
@@ -566,24 +563,24 @@ PRIMARY, ON-BACKGROUND, ACTION, and BACKGROUND- are the theme colors."
             :margin "0")
           `(.nicknames
             :margin "7px 0 0"
-            :font-size "11px"
+            :font-size ,theme:small-font-size
             :line-height "17px"
             :color ,theme:primary-color)
-          '(.summary
+          `(.summary
             :max-width "80ch"
             :margin "17px 0 0"
-            :font-size "17px"
+            :font-size ,theme:body-font-size
             :line-height "24px")
           `(.counts
             :display "flex"
             :gap "17px"
             :margin "17px 0 0"
-            :font-size "11px"
+            :font-size ,theme:small-font-size
             :line-height "17px"
             :color ,theme:primary-color)
           `(h2
             :margin "55px 0 7px"
-            :font-size "24px"
+            :font-size ,theme:heading-font-size
             :font-weight "600"
             :line-height "37px"
             :color ,theme:on-background-color)
@@ -626,18 +623,15 @@ PRIMARY, ON-BACKGROUND, ACTION, and BACKGROUND- are the theme colors."
           :margin "0")
         `(.package
           :margin "7px 0 0"
-          :font-size "11px"
+          :font-size ,theme:small-font-size
           :line-height "17px"
           :color ,theme:primary-color)
-        '(.summary
+        `(.summary
           :max-width "80ch"
           :margin "17px 0 0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px")
-        (describe-value-css theme:primary-color
-                            theme:on-background-color
-                            theme:action-color
-                            theme:background-color-))
+        (describe-value-css theme:theme))
       (:h1 (variable-display-name variable))
       (when package
         (:p :class "package"
@@ -839,9 +833,9 @@ Generic functions, macros, and unknown types return NIL."
                   (:raw (resolve-backtick-quote-links paragraph package))))))
     nil))
 
-(-> describe-function-css (string string string string string string string)
+(-> describe-function-css (theme:theme)
     (values string &optional))
-(defun describe-function-css (primary on-background action background background- font mono)
+(defun describe-function-css (theme)
   "Return the stylesheet for the function page.
 PRIMARY, ON-BACKGROUND, ACTION, BACKGROUND, and BACKGROUND- are the theme colors.
 FONT and MONO are the theme's text and monospace families."
@@ -852,62 +846,62 @@ FONT and MONO are the theme's text and monospace families."
                      :margin "0")
                    `(.package
                      :margin "7px 0 0"
-                     :font-size "11px"
+                     :font-size ,(theme:small-font-size theme)
                      :line-height "17px"
-                     :color ,primary)
-                   '(.summary
+                     :color ,(theme:primary-color theme))
+                   `(.summary
                      :max-width "80ch"
                      :margin "17px 0 0"
-                     :font-size "17px"
+                     :font-size ,(theme:body-font-size theme)
                      :line-height "24px")
                    `(.facts
                      :display "flex"
                      :flex-wrap "wrap"
                      :gap "7px 17px"
                      :margin "17px 0 0"
-                     :font-size "11px"
+                     :font-size ,(theme:small-font-size theme)
                      :line-height "17px"
-                     :color ,primary)
+                     :color ,(theme:primary-color theme))
                    `(h2
                      :margin "55px 0 7px"
-                     :font-size "24px"
+                     :font-size ,(theme:heading-font-size theme)
                      :font-weight "600"
                      :line-height "37px"
-                     :color ,on-background)
+                     :color ,(theme:on-background-color theme))
                    '("h2:first-of-type"
                      :margin-top "37px")
                    `(.signature
                      :margin "0"
-                     :font-family ,mono
-                     :font-size "17px"
+                     :font-family ,(theme:monospace-font-family theme)
+                     :font-size ,(theme:body-font-size theme)
                      :font-weight "400"
                      :line-height "24px"
-                     :color ,on-background
+                     :color ,(theme:on-background-color theme)
                      :white-space "normal"
                      :overflow-wrap "anywhere")
                    `(".signature a"
-                     :color ,on-background
-                     :font-family ,mono
+                     :color ,(theme:on-background-color theme)
+                     :font-family ,(theme:monospace-font-family theme)
                      :text-decoration "none"
                      :opacity "1")
                    `(".signature a:hover"
-                     :color ,action
+                     :color ,(theme:action-color theme)
                      :opacity "1")
                    `(".signature a:focus-visible"
                      :outline "2px solid"
-                     :outline-color ,action
+                     :outline-color ,(theme:action-color theme)
                      :outline-offset "2px"
                      :opacity "1")
                    `(.qualifiers
                      :margin-right "7px"
-                     :font-family ,font
+                     :font-family ,(theme:font-family theme)
                      :font-weight "600"
-                     :color ,primary)
+                     :color ,(theme:primary-color theme))
                    `(.types
                      :margin "7px 0 0"
-                     :font-size "11px"
+                     :font-size ,(theme:small-font-size theme)
                      :line-height "17px"
-                     :color ,primary)
+                     :color ,(theme:primary-color theme))
                    '(".types div"
                      :display "flex"
                      :align-items "baseline"
@@ -917,7 +911,7 @@ FONT and MONO are the theme's text and monospace families."
                      :font-weight "600")
                    `(".types div span:last-child"
                      :min-width "0"
-                     :font-family ,mono
+                     :font-family ,(theme:monospace-font-family theme)
                      :overflow-wrap "anywhere")
                    '("table.bindings"
                      :width "100%"
@@ -929,8 +923,8 @@ FONT and MONO are the theme's text and monospace families."
                      :border "none"
                      :border-radius "0"
                      :background-color "transparent"
-                     :color ,on-background
-                     :font-size "17px"
+                     :color ,(theme:on-background-color theme)
+                     :font-size ,(theme:body-font-size theme)
                      :font-weight "400"
                      :line-height "24px"
                      :text-align "left"
@@ -945,36 +939,36 @@ FONT and MONO are the theme's text and monospace families."
                      :z-index "1"
                      :height "auto"
                      :padding "0 17px 7px 0"
-                     :background-color ,background
+                     :background-color ,(theme:background-color theme)
                      :box-shadow "none"
-                     :font-size "11px"
+                     :font-size ,(theme:small-font-size theme)
                      :font-weight "600"
                      :line-height "17px"
-                     :color ,primary)
+                     :color ,(theme:primary-color theme))
                    '("table.bindings th:last-child, table.bindings td:last-child"
                      :padding-right "0")
                    `("table.bindings tbody td"
                      :height "44px"
                      :padding-right "17px"
-                     :box-shadow ,(format nil "inset 0 -1px 0 ~a" background-))
+                     :box-shadow ,(format nil "inset 0 -1px 0 ~a" (theme:background-color- theme)))
                    '("table.bindings tbody tr:last-child td"
                      :box-shadow "none")
                    '("table.bindings td.shortcut"
                      :width "1%"
                      :font-weight "600")
                    `("table.bindings td.keymap"
-                     :color ,primary)
+                     :color ,(theme:primary-color theme))
                    `("table.bindings tbody tr:hover td"
-                     :background-color ,background-
+                     :background-color ,(theme:background-color- theme)
                      :box-shadow "none")
                    '("table.bindings tbody tr:has(+ tr:hover) td"
                      :box-shadow "none")
-                   '("table.bindings tbody tr:hover td:first-child"
-                     :border-top-left-radius "7px"
-                     :border-bottom-left-radius "7px")
-                   '("table.bindings tbody tr:hover td:last-child"
-                     :border-top-right-radius "7px"
-                     :border-bottom-right-radius "7px")
+                   `("table.bindings tbody tr:hover td:first-child"
+                     :border-top-left-radius ,(theme:corner-radius theme "7px")
+                     :border-bottom-left-radius ,(theme:corner-radius theme "7px"))
+                   `("table.bindings tbody tr:hover td:last-child"
+                     :border-top-right-radius ,(theme:corner-radius theme "7px")
+                     :border-bottom-right-radius ,(theme:corner-radius theme "7px"))
                    '(.method
                      :margin-top "17px")
                    '(".method:first-of-type"
@@ -993,18 +987,18 @@ FONT and MONO are the theme's text and monospace families."
                      :padding "0"
                      :border "none"
                      :background-color "transparent"
-                     :font-family ,font
-                     :font-size "11px"
+                     :font-family ,(theme:font-family theme)
+                     :font-size ,(theme:small-font-size theme)
                      :font-weight "400"
                      :line-height "17px"
-                     :color ,primary
+                     :color ,(theme:primary-color theme)
                      :white-space "nowrap"
                      :cursor "pointer")
                    `(".method button.remove:hover"
-                     :color ,action)
+                     :color ,(theme:action-color theme))
                    `(".method button.remove:focus-visible"
                      :outline "2px solid"
-                     :outline-color ,action
+                     :outline-color ,(theme:action-color theme)
                      :outline-offset "2px")
                    '(".method .summary"
                      :margin-top "7px")
@@ -1044,13 +1038,7 @@ For generic functions, describe all the methods."
                                   :predicate #'string-lessp))))
         (spinneret:with-html-string
           (:nstyle
-            (describe-function-css theme:primary-color
-                                   theme:on-background-color
-                                   theme:action-color
-                                   theme:background-color
-                                   theme:background-color-
-                                   theme:font-family
-                                   theme:monospace-font-family))
+            (describe-function-css theme:theme))
           (:h1 (if (consp input)
                    (format nil "(setf ~a)" (variable-display-name base-symbol))
                    (variable-display-name input)))
@@ -1142,22 +1130,19 @@ Return NIL when CLASS and NAME do not name a slot."
           :margin "0")
         `(.package
           :margin "7px 0 0"
-          :font-size "11px"
+          :font-size ,theme:small-font-size
           :line-height "17px"
           :color ,theme:primary-color)
-        '(.summary
+        `(.summary
           :max-width "80ch"
           :margin "17px 0 0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px")
-        (describe-value-css theme:primary-color
-                            theme:on-background-color
-                            theme:action-color
-                            theme:background-color-)
+        (describe-value-css theme:theme)
         `(.signature
           :margin "0"
           :font-family ,theme:monospace-font-family
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px"
           :color ,theme:on-background-color
@@ -1268,18 +1253,15 @@ URL and DETAIL receive an item. DETAIL returns the second line, or NIL."
           :margin "0")
         `(.package
           :margin "7px 0 0"
-          :font-size "11px"
+          :font-size ,theme:small-font-size
           :line-height "17px"
           :color ,theme:primary-color)
-        '(.summary
+        `(.summary
           :max-width "80ch"
           :margin "17px 0 0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px")
-        (describe-value-css theme:primary-color
-                            theme:on-background-color
-                            theme:action-color
-                            theme:background-color-))
+        (describe-value-css theme:theme))
       (if class-object
           (let* ((package (symbol-package class))
                  (home (or package *package*))
@@ -1494,7 +1476,7 @@ Any other style keeps the keyspec."
                   :border-radius "0"
                   :background-color "transparent"
                   :color ,theme:on-background-color
-                  :font-size "17px"
+                  :font-size ,theme:body-font-size
                   :font-weight "400"
                   :line-height "24px"
                   :text-align "left"
@@ -1518,12 +1500,12 @@ Any other style keeps the keyspec."
                   :box-shadow "none")
                 '("table.bindings tbody tr:not(.group):has(+ tr:not(.group):hover) td"
                   :box-shadow "none")
-                '("table.bindings tbody tr:not(.group):hover td:first-child"
-                  :border-top-left-radius "7px"
-                  :border-bottom-left-radius "7px")
-                '("table.bindings tbody tr:not(.group):hover td:last-child"
-                  :border-top-right-radius "7px"
-                  :border-bottom-right-radius "7px")
+                `("table.bindings tbody tr:not(.group):hover td:first-child"
+                  :border-top-left-radius ,(theme:corner-radius theme:theme "7px")
+                  :border-bottom-left-radius ,(theme:corner-radius theme:theme "7px"))
+                `("table.bindings tbody tr:not(.group):hover td:last-child"
+                  :border-top-right-radius ,(theme:corner-radius theme:theme "7px")
+                  :border-bottom-right-radius ,(theme:corner-radius theme:theme "7px"))
                 `("table.bindings td.command a"
                   :display "block"
                   :overflow "hidden"
@@ -1546,7 +1528,7 @@ Any other style keeps the keyspec."
                   :height "auto"
                   :padding "55px 0 7px"
                   :border-radius "0"
-                  :font-size "24px"
+                  :font-size ,theme:heading-font-size
                   :font-weight "600"
                   :line-height "37px"
                   :color ,theme:on-background-color

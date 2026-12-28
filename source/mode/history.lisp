@@ -155,7 +155,7 @@ A value that is not an integer, or not its decimal text, counts as 100."
         (:nstyle
           `("p.empty"
             :margin "0"
-            :font-size "17px"
+            :font-size ,theme:body-font-size
             :line-height "24px"
             :color ,theme:primary-color))
         (render-menu 'history-mode buffer)
@@ -264,7 +264,7 @@ The list element keeps a row it has already built."
         (:nstyle
           `("p.empty"
             :margin "0"
-            :font-size "17px"
+            :font-size ,theme:body-font-size
             :line-height "24px"
             :color ,theme:primary-color))
         (render-menu 'history-mode %buffer%)

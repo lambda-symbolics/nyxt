@@ -557,7 +557,7 @@ A panel also follows the page beside it, so the current URL stays marked."
           :height "55px"
           :margin "0 -17px 17px"
           :padding "7px 17px"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :text-decoration "none"
           :color ,theme:on-background-color)
         `("a.source:hover"
@@ -573,14 +573,14 @@ A panel also follows the page beside it, so the current URL stays marked."
           :overflow "hidden"
           :text-overflow "ellipsis"
           :white-space "nowrap")
-        '(".source span.heading"
+        `(".source span.heading"
           :height "24px"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "600"
           :line-height "24px")
         `(".source span.url"
           :height "17px"
-          :font-size "11px"
+          :font-size ,theme:small-font-size
           :font-weight "400"
           :line-height "17px"
           :color ,theme:primary-color)
@@ -601,7 +601,7 @@ A panel also follows the page beside it, so the current URL stays marked."
           :padding-bottom "0")
         `("ul.notes > li:hover"
           :background-color ,theme:background-color-
-          :border-radius "7px")
+          :border-radius ,(theme:corner-radius theme:theme "7px"))
         `("ul.notes > li:not(:last-child)::after"
           :content ""
           :position "absolute"
@@ -629,11 +629,11 @@ A panel also follows the page beside it, so the current URL stays marked."
           :margin "0"
           :padding "0"
           :border "none"
-          :border-radius "14px"
+          :border-radius ,(theme:corner-radius theme:theme "14px")
           :appearance "none"
           :background-color "transparent"
           :color ,theme:primary-color
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "17px"
           :cursor "pointer"
           :opacity "0"
@@ -659,22 +659,22 @@ A panel also follows the page beside it, so the current URL stays marked."
           :outline "2px solid"
           :outline-color ,theme:action-color
           :outline-offset "2px")
-        '("ul.notes .text"
+        `("ul.notes .text"
           :margin "0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px"
           :overflow-wrap "anywhere")
         `("ul.notes .snippet"
           :margin "7px 0 0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :font-weight "400"
           :line-height "24px"
           :overflow-wrap "anywhere"
           :color ,theme:primary-color)
         `("ul.notes .meta"
           :margin "7px 0 0"
-          :font-size "11px"
+          :font-size ,theme:small-font-size
           :font-weight "400"
           :line-height "17px"
           :color ,theme:primary-color)
@@ -694,7 +694,7 @@ A panel also follows the page beside it, so the current URL stays marked."
           :cursor "pointer")
         `("section.current"
           :overflow "hidden"
-          :border-radius "7px"
+          :border-radius ,(theme:corner-radius theme:theme "7px")
           :background-color ,(panel-bar-background theme:theme)
           :backdrop-filter "saturate(180%) blur(20px)"
           :-webkit-backdrop-filter "saturate(180%) blur(20px)")
@@ -712,7 +712,7 @@ A panel also follows the page beside it, so the current URL stays marked."
           :background-color "transparent")
         `("p.empty"
           :margin "0"
-          :font-size "17px"
+          :font-size ,theme:body-font-size
           :line-height "24px"
           :color ,theme:primary-color))
       (render-menu 'annotate-mode buffer)

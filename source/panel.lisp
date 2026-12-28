@@ -374,16 +374,16 @@ navigation bindings of `base-mode'."
       :background-color ,(panel-bar-background theme:theme)
       :backdrop-filter "saturate(180%) blur(20px)"
       :-webkit-backdrop-filter "saturate(180%) blur(20px)"
-      :border-radius "7px"
+      :border-radius ,(theme:corner-radius theme:theme "7px")
       :color ,(theme:on-background-color theme)
       :font-family ,(format nil "~s" (theme:font-family theme)))
-    '("#nyxt-panel-title"
+    `("#nyxt-panel-title"
       :flex "1"
       :min-width "0"
       :overflow "hidden"
       :white-space "nowrap"
       :text-overflow "ellipsis"
-      :font-size "17px"
+      :font-size ,theme:body-font-size
       :font-weight "600"
       :line-height "24px")
     '("#nyxt-panel-actions"
@@ -403,10 +403,10 @@ navigation bindings of `base-mode'."
       :margin "0"
       :padding "0"
       :border "none"
-      :border-radius "14px"
+      :border-radius ,(theme:corner-radius theme:theme "14px")
       :background-color "transparent"
       :color ,(theme:on-background-color theme)
-      :font-size "17px"
+      :font-size ,theme:body-font-size
       :font-weight "400"
       :line-height "17px"
       :cursor "pointer")
@@ -426,23 +426,23 @@ the panel header already names the page."
   (theme:themed-css theme
     '(".mode-menu, h1"
       :display "none")
-    '("ul.list a span:first-of-type"
-      :font-size "13px"
+    `("ul.list a span:first-of-type"
+      :font-size ,theme:ui-font-size
       :line-height "24px")
     `("ul.list a span:last-of-type"
-      :font-size "11px"
+      :font-size ,theme:small-font-size
       :line-height "17px"
       :color ,theme:primary-color)
-    '("h2"
+    `("h2"
       :padding-left "17px"
-      :font-size "17px"
+      :font-size ,theme:body-font-size
       :font-weight "600"
       :line-height "24px")
     '("#nyxt-panel-content .source"
       :margin-left "0"
       :margin-right "0")
-    '("#nyxt-panel-content .source span.heading"
-      :font-size "13px")
+    `("#nyxt-panel-content .source span.heading"
+      :font-size ,theme:ui-font-size)
     '("#nyxt-panel-content ul.notes > li"
       :margin-left "0"
       :margin-right "0"
@@ -454,16 +454,16 @@ the panel header already names the page."
       :padding-bottom "7px")
     '("#nyxt-panel-content ul.notes > li:not(:first-child)"
       :min-height "0")
-    '("#nyxt-panel-content ul.notes .text"
-      :font-size "13px"
+    `("#nyxt-panel-content ul.notes .text"
+      :font-size ,theme:ui-font-size
       :line-height "17px")
-    '("#nyxt-panel-content ul.notes .snippet"
-      :font-size "11px"
+    `("#nyxt-panel-content ul.notes .snippet"
+      :font-size ,theme:small-font-size
       :line-height "17px")
     `("p.empty"
       :margin "0"
       :padding-left "17px"
-      :font-size "17px"
+      :font-size ,theme:body-font-size
       :line-height "24px"
       :color ,theme:primary-color)))
 
@@ -629,7 +629,8 @@ The header still names the panel from its title."))
                                             :left 12
                                             :bottom 0
                                             :right (if first-on-side-p 12 0))))
-                  (ffi-buffer-set-corner-radius panel 6)
+                  (ffi-buffer-set-corner-radius panel
+                                                (theme:corner-radius (theme *browser*) 6))
                   (ffi-buffer-set-background-blur panel 20))))))))
   nil)
 
@@ -645,7 +646,8 @@ The header still names the panel from its title."))
           (ffi-buffer-set-insets status :top 0 :left 0 :bottom 0 :right 0))
         (progn
           (ffi-buffer-set-insets status :top 12 :left 12 :bottom 5 :right 12)
-          (ffi-buffer-set-corner-radius status 6)
+          (ffi-buffer-set-corner-radius status
+                                        (theme:corner-radius (theme *browser*) 6))
           (ffi-buffer-set-background-blur status 20))))
   (when-let ((message (and window (message-buffer window))))
     (ffi-buffer-set-background-color message "transparent")
@@ -668,7 +670,8 @@ The header still names the panel from its title."))
           (ffi-buffer-set-insets prompt :top 0 :left 0 :bottom 0 :right 0))
         (progn
           (ffi-buffer-set-insets prompt :top 12 :left 12 :bottom 0 :right 12)
-          (ffi-buffer-set-corner-radius prompt 6)
+          (ffi-buffer-set-corner-radius prompt
+                                        (theme:corner-radius (theme *browser*) 6))
           (ffi-buffer-set-background-blur prompt 20))))
   nil)
 
@@ -696,7 +699,9 @@ The header still names the panel from its title."))
                                      :left (if fullscreen-p 0 12)
                                      :bottom 0
                                      :right (if fullscreen-p 0 12)
-                                     :corner-radius (if fullscreen-p 0 6)
+                                     :corner-radius (cond (fullscreen-p 0)
+                                                          (theme (theme:corner-radius theme 6))
+                                                          (t 6))
                                      :blur-radius (if fullscreen-p 0 26)
                                      :tint-color tint-color
                                      :tint-alpha tint-alpha

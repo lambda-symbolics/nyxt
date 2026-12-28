@@ -34,11 +34,11 @@ The URL is fetched, which explains possible bottlenecks."
   (ignore-errors (plump:text
                   (aref (clss:select "title" (plump:parse (dex:get url))) 0))))
 
-(-> notice-css (string string string) (values string &optional))
+(-> notice-css (theme:theme) (values string &optional))
 (export-always 'notice-css)
-(defun notice-css (primary on-background monospace)
+(defun notice-css (theme)
   "Return the stylesheet for a short notice.
-PRIMARY and ON-BACKGROUND are theme colors. MONOSPACE is the code font.
+THEME is a `theme:theme'.
 The page is a title, an optional detail line, then paragraphs. A block of
 text keeps its line breaks without a card."
   (reduce #'uiop:strcat
@@ -50,21 +50,21 @@ text keeps its line breaks without a card."
                      :white-space "nowrap")
                     (".detail"
                      :margin "17px 0 0"
-                     :font-size "17px"
+                     :font-size ,(theme:body-font-size theme)
                      :line-height "24px"
                      :overflow-wrap "anywhere"
-                     :color ,primary)
+                     :color ,(theme:primary-color theme))
                     (".summary"
                      :max-width "80ch"
                      :margin "17px 0 0"
-                     :font-size "17px"
+                     :font-size ,(theme:body-font-size theme)
                      :line-height "24px")
                     ("h2"
                      :margin "55px 0 7px"
-                     :font-size "24px"
+                     :font-size ,(theme:heading-font-size theme)
                      :font-weight "600"
                      :line-height "37px"
-                     :color ,on-background)
+                     :color ,(theme:on-background-color theme))
                     ("h2:first-of-type"
                      :margin-top "37px")
                     (".log"
@@ -72,9 +72,9 @@ text keeps its line breaks without a card."
                      :padding "0"
                      :border-radius "0"
                      :background-color "transparent"
-                     :color ,on-background
-                     :font-family ,monospace
-                     :font-size "17px"
+                     :color ,(theme:on-background-color theme)
+                     :font-family ,(theme:monospace-font-family theme)
+                     :font-size ,(theme:body-font-size theme)
                      :line-height "24px"
                      :white-space "pre-wrap"
                      :overflow-wrap "anywhere")
@@ -84,7 +84,7 @@ text keeps its line breaks without a card."
                      :padding "0"
                      :border-radius "0"
                      :background-color "transparent"
-                     :font-size "17px"
+                     :font-size ,(theme:body-font-size theme)
                      :line-height "24px")))))
 
 (export-always 'error-help)
@@ -99,7 +99,7 @@ text keeps its line breaks without a card."
                              :background-color ,theme:background-color
                              :color ,theme:on-background-color
                              :font-family ,theme:font-family
-                             :font-size "17px"
+                             :font-size ,theme:body-font-size
                              :line-height "24px"
                              :margin "0"
                              :padding "24px"
@@ -115,9 +115,7 @@ text keeps its line breaks without a card."
          (:style
           (:raw (uiop:strcat
                  base-style
-                 (notice-css (theme:primary-color theme)
-                             (theme:on-background-color theme)
-                             (theme:monospace-font-family theme))))))
+                 (notice-css theme)))))
         (:body
          (:h1 title)
          (cond
