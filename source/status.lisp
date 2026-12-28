@@ -32,6 +32,12 @@ The default is 57 pixels times the `theme:ui-spacing-scale' of the theme.")
     t
     :documentation "Whether the status buffer shows the buttons that go back, go
 forward, reload and execute a command. See `format-status-buttons'.")
+   (url-width
+    nil
+    :type (or null (real (0) (1)))
+    :documentation "The fraction of the width of the status buffer that is taken
+by the URL field. If nil, the URL field and the tabs grow equally into the free
+space.")
    (glyph-left (gethash "left.svg" *static-data*))
    (glyph-right (gethash "right.svg" *static-data*))
    (glyph-reload (gethash "reload.svg" *static-data*))
@@ -579,7 +585,7 @@ override it, redefine methods such as `format-status-url',
 `format-status-tabs', or `format-status-new-buffer'.
 
 The tab list is omitted if `show-tabs-p' is nil. The buttons are omitted if
-`show-buttons-p' is nil."
+`show-buttons-p' is nil. The width of the URL field is set by `url-width'."
   (let* ((buffer (buffer (window status))))
     (spinneret:with-html-string
       (:div :id "container"
@@ -587,6 +593,9 @@ The tab list is omitted if `show-tabs-p' is nil. The buttons are omitted if
               (:div :id "controls"
                     (format-status-buttons status)))
             (:div :id "url"
+                  :style (when (url-width status)
+                           (format nil "flex: 0 0 ~,3f%"
+                                   (* 100 (url-width status))))
                   (format-status-load-status status)
                   (format-status-url status))
             (:div :id "buffers"
