@@ -15,12 +15,13 @@ The color is a mix of 60% of the secondary color and 40% of the background color
     :type (maybe window)
     :documentation "The `window' to which the status buffer is attached.")
    (height
-    57
+    (theme:ui-pixels (theme *browser*) 57)
     :type integer
     :writer nil
     :reader height
     :export t
-    :documentation "The height of the status buffer in pixels.")
+    :documentation "The height of the status buffer in pixels.
+The default is 57 pixels times the `theme:ui-spacing-scale' of the theme.")
    (glyph-mode-presentation-p
     nil
     :documentation "Display the modes as a list of glyphs.")
@@ -112,47 +113,47 @@ The color is a mix of 60% of the secondary color and 40% of the background color
         :padding 0)
       '(*
         :box-sizing "border-box")
-      '("#container"
+      `("#container"
         :display "flex"
         :align-items "center"
         :flex "auto"
         :min-width "0"
-        :height "28px"
-        :gap "12px"
-        :padding "0 8px 0 10px"
+        :height ,(theme:ui-length theme:theme 28)
+        :gap ,(theme:ui-length theme:theme 12)
+        :padding ,(theme:ui-length theme:theme 0 8 0 10)
         :overflow "hidden")
-      '("#controls"
+      `("#controls"
         :display "flex"
         :align-items "center"
-        :gap "5px"
+        :gap ,(theme:ui-length theme:theme 5)
         :flex "none")
       `("#controls button, #new-buffer"
         :display "inline-flex"
         :align-items "center"
         :justify-content "center"
-        :width "28px"
-        :height "28px"
+        :width ,(theme:ui-length theme:theme 28)
+        :height ,(theme:ui-length theme:theme 28)
         :margin 0
         :padding 0
         :overflow "hidden"
         :border-radius ,(theme:corner-radius theme:theme "7px")
         :color ,theme:on-background-color
         :cursor "pointer")
-      '("#controls svg, #new-buffer svg"
+      `("#controls svg, #new-buffer svg"
         :display "block"
         :flex "none"
-        :height "24px"
+        :height ,(theme:ui-length theme:theme 24)
         :width "auto"
         :transform "translateY(2px)")
       `("#url"
         :display "flex"
         :align-items "center"
-        :gap "5px"
-        :flex "1 1 144px"
-        :min-width "122px"
-        :height "28px"
+        :gap ,(theme:ui-length theme:theme 5)
+        :flex ,(format nil "1 1 ~a" (theme:ui-length theme:theme 144))
+        :min-width ,(theme:ui-length theme:theme 122)
+        :height ,(theme:ui-length theme:theme 28)
         :margin 0
-        :padding "0 12px"
+        :padding ,(theme:ui-length theme:theme 0 12)
         :border-radius ,(theme:corner-radius theme:theme "7px")
         :background-color ,theme:url-field-color
         :color ,theme:on-url-field-color
@@ -170,23 +171,23 @@ The color is a mix of 60% of the secondary color and 40% of the background color
         :display "inline-flex"
         :align-items "center"
         :flex "none"
-        :height "22px"
+        :height ,(theme:ui-length theme:theme 22)
         :color ,theme:action-color)
-      '("#url > .nosave svg"
+      `("#url > .nosave svg"
         :display "block"
-        :height "22px"
+        :height ,(theme:ui-length theme:theme 22)
         :width "auto")
-      '("#url > .loading"
+      `("#url > .loading"
         :display "inline-flex"
         :flex-direction "row"
         :align-items "center"
         :justify-content "center"
         :flex "none"
-        :gap "3px"
+        :gap ,(theme:ui-length theme:theme 3)
         :line-height "0")
       `("#url > .loading span"
-        :width "4px"
-        :height "4px"
+        :width ,(theme:ui-length theme:theme 4)
+        :height ,(theme:ui-length theme:theme 4)
         :border-radius ,(theme:corner-radius theme:theme "50%")
         :background-color "currentColor"
         :opacity "0.2"
@@ -201,7 +202,7 @@ The color is a mix of 60% of the secondary color and 40% of the background color
       `("#url button"
         :flex "auto"
         :min-width "0"
-        :height "28px"
+        :height ,(theme:ui-length theme:theme 28)
         :margin 0
         :padding 0
         :overflow "hidden"
@@ -211,36 +212,36 @@ The color is a mix of 60% of the secondary color and 40% of the background color
         :border-radius "0"
         :font-size ,theme:ui-font-size
         :font-weight "400"
-        :line-height "28px"
+        :line-height ,(theme:ui-length theme:theme 28)
         :cursor "pointer")
-      '("#buffers"
+      `("#buffers"
         :display "flex"
         :align-items "center"
-        :gap "5px"
+        :gap ,(theme:ui-length theme:theme 5)
         :flex "1 1 auto"
         :min-width "0"
         :overflow "hidden")
       '("#buffers.tabs-hidden"
         :flex "none")
-      '("#tabs"
+      `("#tabs"
         :display "flex"
         :align-items "center"
         :gap 0
         :flex "0 1 auto"
-        :min-width "40px"
+        :min-width ,(theme:ui-length theme:theme 40)
         :overflow-x "auto")
       '("#tabs::-webkit-scrollbar"
         :display "none")
       `(".tab"
         :display "inline-flex"
         :align-items "center"
-        :gap "4px"
+        :gap ,(theme:ui-length theme:theme 4)
         :flex "none"
         :box-sizing "border-box"
         :max-width "40ch"
-        :height "28px"
+        :height ,(theme:ui-length theme:theme 28)
         :margin 0
-        :padding "0 4px 0 12px"
+        :padding ,(theme:ui-length theme:theme 0 4 0 12)
         :border-radius ,(theme:corner-radius theme:theme "7px")
         :font-size ,theme:ui-font-size
         :font-weight "400"
@@ -286,7 +287,7 @@ The color is a mix of 60% of the secondary color and 40% of the background color
         :display "flex"
         :align-items "center"
         :flex "none"
-        :height "28px"
+        :height ,(theme:ui-length theme:theme 28)
         :margin 0
         :padding 0
         :overflow-x "auto"
@@ -294,17 +295,17 @@ The color is a mix of 60% of the secondary color and 40% of the background color
         :color ,theme:on-background-color
         :font-size ,theme:ui-font-size
         :font-weight "400"
-        :line-height "28px")
+        :line-height ,(theme:ui-length theme:theme 28))
       '("#modes::-webkit-scrollbar"
         :display "none")
       `("#modes button"
-        :height "28px"
+        :height ,(theme:ui-length theme:theme 28)
         :margin 0
-        :padding "0 5px"
+        :padding ,(theme:ui-length theme:theme 0 5)
         :border-radius ,(theme:corner-radius theme:theme "7px")
         :font-size ,theme:ui-font-size
         :font-weight "400"
-        :line-height "28px"
+        :line-height ,(theme:ui-length theme:theme 28)
         :color "inherit"
         :background-color "transparent"
         :cursor "pointer")

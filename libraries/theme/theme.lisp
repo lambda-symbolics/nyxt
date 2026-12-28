@@ -105,7 +105,13 @@ too. Otherwise, it defaults to black or white, whichever contrasts more with
    (rounded-corners-p
     t
     :documentation "True if the corners of UI elements are rounded.
-If NIL, all corners are square. See `corner-radius'."))
+If NIL, all corners are square. See `corner-radius'.")
+   (ui-spacing-scale
+    1
+    :type (real 0)
+    :documentation "The factor applied to the paddings, the gaps and the heights
+in the status and prompt buffers. A value below 1 makes these buffers narrower.
+See `ui-length'."))
   (:export-class-name-p t)
   (:export-accessor-names-p t)
   (:export-predicate-name-p t))
@@ -186,6 +192,22 @@ If NIL, all corners are square. See `corner-radius'."))
   "Return RADIUS if THEME has rounded corners. Otherwise, return 0.
 RADIUS is a CSS length or a number of pixels."
   (if (rounded-corners-p theme) radius 0))
+
+(export-always 'ui-pixels)
+(defun ui-pixels (theme pixels)
+  "Return PIXELS times the `ui-spacing-scale' of THEME, rounded to an integer."
+  (round (* pixels (ui-spacing-scale theme))))
+
+(export-always 'ui-length)
+(defun ui-length (theme &rest pixels)
+  "Return PIXELS times the `ui-spacing-scale' of THEME as CSS lengths.
+PIXELS are numbers of pixels. The lengths are rounded to whole pixels and are
+separated by spaces, like in the value of the CSS property padding."
+  (format nil "~{~a~^ ~}"
+          (mapcar (lambda (length)
+                    (let ((scaled (ui-pixels theme length)))
+                      (if (zerop scaled) "0" (format nil "~apx" scaled))))
+                  pixels)))
 
 (export-always 'palette)
 (defmethod palette ((theme theme))
