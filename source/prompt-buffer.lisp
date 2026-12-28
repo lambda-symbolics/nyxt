@@ -173,9 +173,9 @@ A `user-interface:element'.")
           :display "grid"
           :grid-template-columns "auto auto minmax(0, 1fr) auto auto"
           :align-items "center"
-          :height "40px"
-          :gap "8px"
-          :padding "0 8px"
+          :height ,(theme:ui-length theme:theme 40)
+          :gap ,(theme:ui-length theme:theme 8)
+          :padding ,(theme:ui-length theme:theme 0 8)
           :background-color "transparent"
           :color ,theme:on-background-color)
         `("#prompt"
@@ -185,12 +185,12 @@ A `user-interface:element'.")
           :text-overflow "ellipsis"
           :font-size ,theme:ui-font-size
           :font-weight "400"
-          :line-height "28px")
+          :line-height ,(theme:ui-length theme:theme 28))
         `("#prompt-extra"
           :font-family ,theme:monospace-font-family
           :font-size ,theme:ui-font-size
           :font-weight "400"
-          :line-height "28px"
+          :line-height ,(theme:ui-length theme:theme 28)
           :white-space "nowrap")
         '(".count-total"
           :display "inline-flex"
@@ -201,7 +201,7 @@ A `user-interface:element'.")
           :min-width "3ch"
           :max-width "3ch"
           :vertical-align "middle")
-        '(".loading"
+        `(".loading"
           :display "inline-flex"
           :align-items "center"
           :justify-content "center"
@@ -209,10 +209,10 @@ A `user-interface:element'.")
           :width "100%"
           :min-width "0"
           :max-width "100%"
-          :gap "3px")
+          :gap ,(theme:ui-length theme:theme 3))
         `(".loading span"
-          :width "4px"
-          :height "4px"
+          :width ,(theme:ui-length theme:theme 4)
+          :height ,(theme:ui-length theme:theme 4)
           :border-radius ,(theme:corner-radius theme:theme "50%")
           :background-color "currentColor"
           :opacity "0.2"
@@ -231,7 +231,7 @@ A `user-interface:element'.")
           :text-overflow "ellipsis"
           :font-size ,theme:ui-font-size
           :font-weight "400"
-          :line-height "28px")
+          :line-height ,(theme:ui-length theme:theme 28))
         '("#close-button"
           :display "flex"
           :align-items "center"
@@ -240,8 +240,8 @@ A `user-interface:element'.")
           :display "inline-flex"
           :align-items "center"
           :justify-content "center"
-          :width "28px"
-          :height "28px"
+          :width ,(theme:ui-length theme:theme 28)
+          :height ,(theme:ui-length theme:theme 28)
           :border-radius ,(theme:corner-radius theme:theme "7px")
           :font-size ,theme:body-font-size
           :font-weight "400"
@@ -259,10 +259,10 @@ A `user-interface:element'.")
           :outline "none"
           :cursor "pointer")
         `("#input"
-          :height "28px"
+          :height ,(theme:ui-length theme:theme 28)
           :width "100%"
           :margin "0"
-          :padding "6px 12px"
+          :padding ,(theme:ui-length theme:theme 0 12)
           :border "none"
           :border-radius ,(theme:corner-radius theme:theme "7px")
           :outline "none"
@@ -294,26 +294,26 @@ A `user-interface:element'.")
           :color ,theme:on-secondary-color)
         `("#suggestions"
           :overflow "hidden"
-          :padding-top "7px"
+          :padding-top ,(theme:ui-length theme:theme 7)
           :color ,theme:on-background-color)
-        '(".source"
-          :padding "0 8px")
-        '(".source + .source"
-          :margin-top "37px")
+        `(".source"
+          :padding ,(theme:ui-length theme:theme 0 8))
+        `(".source + .source"
+          :margin-top ,(theme:ui-length theme:theme 37))
         `(".source-name"
           :display "flex"
           :align-items "center"
           :justify-content "space-between"
-          :gap "5px"
-          :height "28px"
+          :gap ,(theme:ui-length theme:theme 5)
+          :height ,(theme:ui-length theme:theme 28)
           :color ,theme:on-background-color
           :font-size ,theme:ui-font-size
           :font-weight "400"
-          :line-height "28px")
-        '(".source-name > div"
+          :line-height ,(theme:ui-length theme:theme 28))
+        `(".source-name > div"
           :display "flex"
           :align-items "center"
-          :gap "5px"
+          :gap ,(theme:ui-length theme:theme 5)
           :min-width "0")
         '(".source-name > div:first-child"
           :flex "1"
@@ -323,8 +323,8 @@ A `user-interface:element'.")
           :align-items "center"
           :justify-content "center"
           :flex "none"
-          :width "28px"
-          :height "28px"
+          :width ,(theme:ui-length theme:theme 28)
+          :height ,(theme:ui-length theme:theme 28)
           :border-radius ,(theme:corner-radius theme:theme "7px")
           :color ,theme:on-background-color)
         `(".source-name button:hover"
@@ -369,8 +369,8 @@ A `user-interface:element'.")
           :text-align "left"
           :vertical-align "middle")
         `(".source-content th"
-          :height "24px"
-          :padding "0 12px"
+          :height ,(theme:ui-length theme:theme 24)
+          :padding ,(theme:ui-length theme:theme 0 12)
           :background-color "transparent"
           :color ,theme:primary-color
           :font-size ,theme:small-font-size
@@ -378,8 +378,8 @@ A `user-interface:element'.")
           :line-height "16px"
           :box-shadow ,(format nil "inset 0 -1px 0 ~a" theme:background-color-))
         `(".source-content td"
-          :height "28px"
-          :padding "0 12px"
+          :height ,(theme:ui-length theme:theme 28)
+          :padding ,(theme:ui-length theme:theme 0 12)
           :color ,theme:on-background-color
           :font-weight "400")
         `(".source-content th:first-child, .source-content td:first-child"
@@ -388,8 +388,8 @@ A `user-interface:element'.")
           :border-radius ,(theme:corner-radius theme:theme "0 7px 7px 0"))
         `(".source-content th:only-child, .source-content td:only-child"
           :border-radius ,(theme:corner-radius theme:theme "7px"))
-        '(".source-content .mark"
-          :width "28px"
+        `(".source-content .mark"
+          :width ,(theme:ui-length theme:theme 28)
           :padding "0"
           :overflow "visible"
           :text-align "center"
