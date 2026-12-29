@@ -662,7 +662,7 @@ Finally, run the browser, load URL-STRINGS if any, then run
                 ;; A port in use must not stop the browser from starting.
                 (when (or (getf *options* :mcp) (getf *options* :mcp-port))
                   (handler-case
-                      (enable-mcp-server (or (getf *options* :mcp-port) 0))
+                      (start-mcp-server (or (getf *options* :mcp-port) 0))
                     (error (condition)
                       (log:warn "The MCP server did not start: ~a" condition))))
                 ;; This must be done in a separate thread because the calling
