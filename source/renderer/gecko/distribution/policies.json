@@ -11,6 +11,49 @@
         "installation_mode": "normal_installed",
         "install_url": "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi",
         "private_browsing": true
+      },
+      "{34daeb50-c2d2-4f14-886a-7160b24d66a4}": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/youtube-shorts-block/latest.xpi",
+        "private_browsing": true
+      }
+    },
+    "3rdparty": {
+      "Extensions": {
+        "uBlock0@raymondhill.net": {
+          "toOverwrite": {
+            "filters": [
+              "! Shorts and Playables on YouTube.  The rules match the links to /shorts/",
+              "! and /playables, because those paths change less often than the elements.",
+              "! Shorts: single videos in the home feed, subscriptions, search and watch pages",
+              "www.youtube.com##ytd-rich-item-renderer:has(a[href^=\"/shorts/\"])",
+              "www.youtube.com##ytd-video-renderer:has(a[href^=\"/shorts/\"])",
+              "www.youtube.com##ytd-grid-video-renderer:has(a[href^=\"/shorts/\"])",
+              "www.youtube.com##ytd-compact-video-renderer:has(a[href^=\"/shorts/\"])",
+              "www.youtube.com##yt-lockup-view-model:has(a[href^=\"/shorts/\"])",
+              "www.youtube.com##ytd-notification-renderer:has(a[href^=\"/shorts/\"])",
+              "! Shorts: shelves",
+              "www.youtube.com##ytd-reel-shelf-renderer",
+              "www.youtube.com##ytd-rich-shelf-renderer[is-shorts]",
+              "www.youtube.com##ytd-rich-section-renderer:has(a[href^=\"/shorts/\"])",
+              "www.youtube.com##grid-shelf-view-model:has(a[href^=\"/shorts/\"])",
+              "! Shorts: the sidebar entry, the channel tab and the search filter",
+              "www.youtube.com##ytd-guide-entry-renderer:has(a[title=\"Shorts\"])",
+              "www.youtube.com##ytd-mini-guide-entry-renderer:has(a[title=\"Shorts\"])",
+              "www.youtube.com##ytd-mini-guide-entry-renderer[aria-label=\"Shorts\"]",
+              "www.youtube.com##yt-tab-shape[tab-title=\"Shorts\"]",
+              "www.youtube.com##yt-chip-cloud-chip-renderer:has-text(/^Shorts$/)",
+              "! Playables: shelves, single games, the sidebar entry and the channel tab",
+              "www.youtube.com##ytd-rich-section-renderer:has(a[href*=\"/playables\"])",
+              "www.youtube.com##ytd-rich-shelf-renderer:has(a[href*=\"/playables\"])",
+              "www.youtube.com##ytd-rich-item-renderer:has(a[href*=\"/playables\"])",
+              "www.youtube.com##yt-lockup-view-model:has(a[href*=\"/playables\"])",
+              "www.youtube.com##ytd-guide-entry-renderer:has(a[href*=\"/playables\"])",
+              "www.youtube.com##ytd-mini-guide-entry-renderer:has(a[href*=\"/playables\"])",
+              "www.youtube.com##yt-tab-shape[tab-title=\"Playables\"]"
+            ]
+          }
+        }
       }
     }
   }
