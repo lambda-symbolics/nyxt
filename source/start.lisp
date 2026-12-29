@@ -659,8 +659,12 @@ Finally, run the browser, load URL-STRINGS if any, then run
                            (nfiles:nil-pathname-p (files:expand *socket-file*))
                          (listen-or-query-socket urls))))
                 (apply-independent-cache-path *browser*)
+                ;; A port in use must not stop the browser from starting.
                 (when (or (getf *options* :mcp) (getf *options* :mcp-port))
-                  (start-mcp-server (or (getf *options* :mcp-port) 0)))
+                  (handler-case
+                      (enable-mcp-server (or (getf *options* :mcp-port) 0))
+                    (error (condition)
+                      (log:warn "The MCP server did not start: ~a" condition))))
                 ;; This must be done in a separate thread because the calling
                 ;; thread may have set `*package*' as an initial-binding (see
                 ;; `bt:make-thread'), as is the case with the SLY mrepl thread.

@@ -21,6 +21,9 @@
 (defvar *mcp-max-body* (* 8 1024 1024)
   "Largest HTTP body the MCP server will read.")
 
+(defvar *mcp-token* nil
+  "The bearer token that HTTP clients must send in the Authorization header.")
+
 (define-class mcp-server ()
   ((bound-port
     0
@@ -56,6 +59,54 @@ It sits next to the Nyxt socket so a launcher can find it without parsing logs."
         (uiop:parse-native-namestring
          (concatenate 'string (uiop:native-namestring socket) ".mcp"))
         (uiop:xdg-runtime-dir "nyxt-mcp.url"))))
+
+(-> mcp-token-file () pathname)
+(defun mcp-token-file ()
+  "The file that holds the bearer token of the MCP HTTP server."
+  (uiop:xdg-data-home "nyxt/mcp-token"))
+
+(-> mcp-random-token () string)
+(defun mcp-random-token ()
+  "Return 32 random bytes from /dev/urandom as a hexadecimal string."
+  (let ((bytes (make-array 32 :element-type '(unsigned-byte 8))))
+    (with-open-file (stream "/dev/urandom" :element-type '(unsigned-byte 8))
+      (unless (= (read-sequence bytes stream) (length bytes))
+        (error "/dev/urandom returned fewer than ~d bytes." (length bytes))))
+    (format nil "~(~{~2,'0x~}~)" (coerce bytes 'list))))
+
+(-> mcp-load-token () string)
+(defun mcp-load-token ()
+  "Return the token in `mcp-token-file'.
+If the file does not exist, create it with a new random token.  The file is
+created with mode 0600, so only the owner can read the token."
+  (let* ((path (mcp-token-file))
+         (native (uiop:native-namestring path)))
+    (unless (uiop:file-exists-p path)
+      (ensure-directories-exist path :mode #o700)
+      (let ((stream (sb-sys:make-fd-stream
+                     (isys:open native
+                                (logior isys:o-wronly isys:o-creat isys:o-excl)
+                                #o600)
+                     :output t :external-format :utf-8 :auto-close t)))
+        (unwind-protect (write-line (mcp-random-token) stream)
+          (close stream))))
+    (let ((token (string-trim '(#\Space #\Tab #\Return #\Newline)
+                              (uiop:read-file-string path))))
+      (when (< (length token) 32)
+        (error "The MCP token in ~a is shorter than 32 characters." native))
+      token)))
+
+(-> mcp-token-matches-p ((or null string)) boolean)
+(defun mcp-token-matches-p (authorization)
+  "Whether AUTHORIZATION is \"Bearer \" followed by `*mcp-token*'.
+The comparison takes the same time for all values of the same length."
+  (let ((expected (and *mcp-token* (format nil "Bearer ~a" *mcp-token*))))
+    (and expected
+         authorization
+         (= (length authorization) (length expected))
+         (zerop (loop for a across authorization
+                      for b across expected
+                      sum (logxor (char-code a) (char-code b)))))))
 
 (defun mcp-write-endpoint (url)
   "Publish URL where a launcher looks for this process's MCP server."
@@ -1082,14 +1133,49 @@ A notification gets no reply."
   (write-byte 13 stream)
   (write-byte 10 stream))
 
+(defun mcp-request-refusal (server headers method)
+  "Return the status, the reason and the message that refuse a request, or NIL.
+HEADERS are the raw header lines of the request and METHOD is the HTTP method.
+A request is refused if it has an Origin header, because web browsers send one
+and MCP clients do not.  A request is refused if the Host header is not the
+loopback address with the port of SERVER, which also refuses DNS rebinding.  A
+POST is refused if the body is not application/json, because a web page cannot
+send that type without a CORS preflight.  A request is refused if the
+Authorization header does not contain `*mcp-token*'."
+  (let ((port (bound-port server))
+        (host (mcp-header-value headers "Host"))
+        (content-type (or (mcp-header-value headers "Content-Type") "")))
+    (cond
+      ((mcp-header-value headers "Origin")
+       (list 403 "Forbidden" "Requests from web pages are refused."))
+      ((not (member host (list (format nil "127.0.0.1:~d" port)
+                               (format nil "localhost:~d" port))
+                    :test #'equalp))
+       (list 403 "Forbidden"
+             (format nil "The Host header must be 127.0.0.1:~d or localhost:~d."
+                     port port)))
+      ((and (string-equal method "POST")
+            (not (str:starts-with-p "application/json" content-type
+                                    :ignore-case t)))
+       (list 415 "Unsupported Media Type" "The body must be application/json."))
+      ((not (mcp-token-matches-p (mcp-header-value headers "Authorization")))
+       (list 401 "Unauthorized"
+             (format nil "Send the token in ~a as Authorization: Bearer TOKEN."
+                     (uiop:native-namestring (mcp-token-file))))))))
+
 (defun mcp-serve-client (server stream)
   "Answer one HTTP request on STREAM."
   (let* ((headers (mcp-read-headers stream))
          (request (first headers))
          (parts (uiop:split-string request :separator " "))
          (method (first parts))
-         (path (second parts)))
+         (path (second parts))
+         (refusal (mcp-request-refusal server headers method)))
     (cond
+      (refusal
+       (destructuring-bind (status reason message) refusal
+         (log:info "MCP request refused: ~a" message)
+         (mcp-write-bytes stream status reason (json-encode (jobj "error" message)))))
       ((not (member path '("/mcp" "/mcp/") :test #'string=))
        (mcp-write-bytes stream 404 "Not Found"
                         (json-encode (jobj "error" "The MCP endpoint is /mcp."))))
@@ -1139,7 +1225,9 @@ A notification gets no reply."
 (defun enable-mcp-server (&optional (port 0))
   "Start an MCP server on 127.0.0.1 port PORT. Return its URL.
 PORT 0 asks the operating system for a free port. A server that is already
-listening on PORT, or on any port when PORT is 0, is left in place."
+listening on PORT, or on any port when PORT is 0, is left in place.
+Clients must send the token in `mcp-token-file' as a bearer token.  The file is
+created if it does not exist."
   (bt:with-lock-held (*mcp-lock*)
     (when (and *mcp-server* (not (shut-p *mcp-server*)))
       (let ((current (bound-port *mcp-server*)))
@@ -1148,6 +1236,7 @@ listening on PORT, or on any port when PORT is 0, is left in place."
     (when *mcp-server*
       (mcp-shutdown *mcp-server*)
       (setf *mcp-server* nil))
+    (setf *mcp-token* (mcp-load-token))
     (let* ((socket (iolib:make-socket :connect :passive
                                       :address-family :internet
                                       :type :stream
