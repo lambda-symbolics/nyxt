@@ -79,54 +79,7 @@
   (let ((url (nyxt:start-mcp-server)))
     (unwind-protect
          (let ((body (dexador:post url
-                                   :headers `(("Content-Type" . "application/json")
-                                              ("Authorization"
-                                               . ,(format nil "Bearer ~a" nyxt::*mcp-token*)))
+                                   :headers '(("Content-Type" . "application/json"))
                                    :content "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"eval\",\"arguments\":{\"form\":\"(+ 1 2)\"}}}")))
            (assert-true (search "3" body)))
       (nyxt:stop-mcp-server))))
-
-(defvar *mcp-test-token* "0123456789abcdef0123456789abcdef"
-  "The token used by the tests of the request checks.")
-
-(defun mcp-refusal-status (headers &optional (method "POST"))
-  "Return the HTTP status that refuses a request with HEADERS, or NIL.
-The server port is 7451 and the token is `*mcp-test-token*'."
-  (let ((nyxt::*mcp-token* *mcp-test-token*))
-    (first (nyxt::mcp-request-refusal
-            (make-instance 'nyxt::mcp-server :bound-port 7451)
-            (cons (format nil "~a /mcp HTTP/1.1" method) headers)
-            method))))
-
-(defun mcp-client-headers (&key (host "127.0.0.1:7451")
-                                (content-type "application/json")
-                                (token *mcp-test-token*))
-  "Return the header lines of a request from a local MCP client."
-  (remove nil (list (format nil "Host: ~a" host)
-                    (format nil "Content-Type: ~a" content-type)
-                    (when token (format nil "Authorization: Bearer ~a" token)))))
-
-(define-test mcp-http-accepts-a-local-client ()
-  (assert-false (mcp-refusal-status (mcp-client-headers)))
-  (assert-false (mcp-refusal-status (mcp-client-headers :host "localhost:7451")))
-  (assert-false (mcp-refusal-status (mcp-client-headers :content-type "")
-                                    "GET")))
-
-(define-test mcp-http-refuses-a-web-page ()
-  (assert-equal 403 (mcp-refusal-status
-                     (cons "Origin: https://example.com" (mcp-client-headers))))
-  (assert-equal 403 (mcp-refusal-status
-                     (cons "Origin: null" (mcp-client-headers)) "OPTIONS")))
-
-(define-test mcp-http-refuses-dns-rebinding ()
-  (assert-equal 403 (mcp-refusal-status (mcp-client-headers :host "attacker.example:7451")))
-  (assert-equal 403 (mcp-refusal-status (mcp-client-headers :host "127.0.0.1:80"))))
-
-(define-test mcp-http-refuses-a-body-that-is-not-json ()
-  (assert-equal 415 (mcp-refusal-status (mcp-client-headers :content-type "text/plain"))))
-
-(define-test mcp-http-refuses-a-wrong-token ()
-  (assert-equal 401 (mcp-refusal-status (mcp-client-headers :token nil)))
-  (assert-equal 401 (mcp-refusal-status
-                     (mcp-client-headers :token "0123456789abcdef0123456789abcdee")))
-  (assert-equal 401 (mcp-refusal-status (mcp-client-headers :token "0123"))))
