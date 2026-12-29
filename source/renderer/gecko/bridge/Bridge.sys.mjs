@@ -537,6 +537,19 @@ export const NyxtBridge = {
     win.gBrowser.addTabsProgressListener(this.progressListener);
     // Nyxt sets the window title.
     win.gBrowser.updateTitlebar = function () {};
+    // After a tab switch, the tab browser moves the keyboard focus to the page
+    // of the new tab. The focus is kept in a Nyxt view such as the prompt if
+    // that view has it. Nyxt focuses the page itself if the page must have the
+    // keyboard.
+    for (const name of ["_adjustFocusBeforeTabSwitch", "_adjustFocusAfterTabSwitch"]) {
+      const adjust = win.gBrowser[name];
+      win.gBrowser[name] = function (...args) {
+        if (win.document.activeElement?.hasAttribute?.("nyxt-kind")) {
+          return undefined;
+        }
+        return adjust.apply(this, args);
+      };
+    }
     // Nyxt shows the link under the pointer in the message buffer.
     win.XULBrowserWindow.setOverLink = url => this.onOverLink(win, url);
     return handle;
