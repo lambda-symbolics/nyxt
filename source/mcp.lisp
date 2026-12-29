@@ -817,10 +817,9 @@ TEXT may be a bare name, :keyword, package:external, or package::symbol."
         result))))
 
 (defun mcp-supported-protocol (requested)
-  "Protocol version to answer with."
-  (if (member requested '("2024-11-05" "2025-03-26" "2025-06-18") :test #'string=)
-      requested
-      "2024-11-05"))
+  "Return REQUESTED if supported, otherwise the newest supported version."
+  (let ((versions '("2025-06-18" "2025-03-26" "2024-11-05")))
+    (or (find requested versions :test #'string=) (first versions))))
 
 (defun mcp-initialize-result (params)
   "Result of an initialize request."

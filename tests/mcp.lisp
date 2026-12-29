@@ -23,6 +23,12 @@
     (assert-true (search "\"name\":\"nyxt\"" response))
     (assert-true (search "2024-11-05" response))))
 
+(define-test mcp-initialize-falls-back-to-newest-supported-version ()
+  (let ((params (make-hash-table :test 'equal)))
+    (setf (gethash "protocolVersion" params) "2025-11-25")
+    (assert-true (search "\"protocolVersion\":\"2025-06-18\""
+                         (mcp-call "initialize" params 1)))))
+
 (define-test mcp-eval-adds ()
   (let* ((arguments (make-hash-table :test 'equal))
          (params (make-hash-table :test 'equal)))
