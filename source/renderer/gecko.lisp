@@ -585,7 +585,7 @@ modifier names of Nyxt. Modifier keys can be remapped by changing the value.")
 
 (defun page-buffer-p (buffer)
   "Return non-nil if BUFFER is shown in a Firefox tab."
-  (not (typep buffer '(or prompt-buffer status-buffer message-buffer))))
+  (not (typep buffer '(or prompt-buffer status-buffer message-buffer panel-buffer))))
 
 (defmacro with-handle ((handle buffer &optional default) &body body)
   "Run BODY with HANDLE bound to the handle of BUFFER.
@@ -619,10 +619,13 @@ Return DEFAULT if BUFFER has no handle afterwards."
 (defun ensure-handle (buffer)
   "Return the handle of BUFFER.
 If BUFFER is a live page buffer without a tab, make a Firefox tab for it first.
+If BUFFER is a panel without a view, make the view of the panel first.
 Buffers that are not in the browser, such as the placeholder buffer of a new
 window, do not get a tab. Return NIL if BUFFER has no tab and no tab can be
 made."
   (or (handle buffer)
+      (when (panel-buffer-p buffer)
+        (make-panel-view buffer))
       (when (and (page-buffer-p buffer)
                  *browser*
                  (not (nyxt::dead-buffer-p buffer)))
@@ -646,6 +649,31 @@ made."
                     (log:warn "Cannot make a tab for ~a: ~a" buffer condition)
                     nil))))))))
 
+(defun make-panel-view (panel)
+  "Make the browser element of PANEL beside the page of the window of PANEL.
+The element is on the side of PANEL and has the width of PANEL. Return the
+handle of PANEL, or NIL if PANEL has no window or the element cannot be made."
+  (let ((window (window panel)))
+    (when (and window (handle window) (not (nyxt::dead-buffer-p panel)))
+      (bt:with-recursive-lock-held (*page-lock*)
+        (or (handle panel)
+            (let ((handle (buffer-handle-name panel)))
+              (register-buffer panel handle)
+              (handler-case
+                  (progn
+                    (call :buffer-make
+                          :kind "panel"
+                          :handle handle
+                          :window (handle window)
+                          :side (string-downcase (nyxt::side panel))
+                          :width (nyxt::width panel))
+                    handle)
+                (gecko-error (condition)
+                  (remhash handle *buffers*)
+                  (setf (handle panel) nil)
+                  (log:warn "Cannot make a view for ~a: ~a" panel condition)
+                  nil))))))))
+
 (defun make-view (buffer window kind)
   "Make the browser element of BUFFER under the page of WINDOW.
 KIND is \"status\" or \"message\"."
@@ -668,6 +696,10 @@ KIND is \"status\" or \"message\"."
          (setf (handle buffer) (prompt-view window))))
       ((or status-buffer message-buffer)
        ;; The views of these buffers are made together with their window.
+       nil)
+      (panel-buffer
+       ;; The view of a panel is made when the panel is first shown, because
+       ;; the window and the side of the panel are known then.
        nil)
       (t
        ;; If Firefox opened a tab for this buffer, associate the buffer with
@@ -1020,7 +1052,10 @@ Make the download if it does not exist yet."
     (setf (handle window) nil)
     (remhash handle *windows*)
     (remhash (prompt-view window) *buffers*)
-    (dolist (view (list (status-buffer window) (message-buffer window)))
+    ;; The views of the panels are closed with the window. A panel that is
+    ;; shown again gets a new view.
+    (dolist (view (list* (status-buffer window) (message-buffer window)
+                         (remove-if-not #'panel-buffer-p (nyxt::panel-buffers window))))
       (when-let ((view-handle (handle view)))
         (setf (handle view) nil)
         (remhash view-handle *buffers*)))
@@ -1082,12 +1117,33 @@ Make the download if it does not exist yet."
   (with-handle (handle window)
     (call* :window-maximize :window handle :value :false)))
 
+(defun arrange-panels (window)
+  "Put the shown panels of WINDOW in the order of the panels of Nyxt.
+The panels on the left go from the edge of WINDOW to the page. The panels on
+the right go from the page to the edge of WINDOW."
+  (with-handle (window-handle window)
+    (let ((row (remove-if-not (lambda (panel)
+                                (and (nyxt::visible-p panel) (handle panel)))
+                              (nyxt::panel-visual-row (nyxt::panel-buffers window)))))
+      (flet ((handles (side)
+               (coerce (mapcar #'handle
+                               (remove side row :key #'nyxt::side :test-not #'eq))
+                       'vector)))
+        (call* :panels-arrange
+               :window window-handle
+               :left (handles :left)
+               :right (handles :right))))))
+
 (defmethod ffi-add-panel-buffer ((window gecko-window) (buffer gecko-buffer) side width)
-  (declare (ignore side width))
-  (log:warn "The Gecko renderer does not show panel buffers yet.")
+  (declare (ignore side))
+  (with-page (handle buffer)
+    (call* :panel-show :buffer handle :width width)
+    (arrange-panels window))
   buffer)
 
 (defmethod ffi-remove-panel-buffer ((window gecko-window) (buffer gecko-buffer))
+  (with-handle (handle buffer)
+    (call* :panel-hide :buffer handle))
   buffer)
 
 ;;; Input

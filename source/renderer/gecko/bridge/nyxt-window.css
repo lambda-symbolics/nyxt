@@ -3,6 +3,7 @@
  *
  * The style sheet of the Firefox windows that show Nyxt. The Firefox toolbars
  * are hidden. The Nyxt prompt, status and message buffers are at the bottom.
+ * The Nyxt panels are on the left and on the right of the page.
  */
 
 :root[nyxt] #navigator-toolbox,
@@ -23,8 +24,24 @@
   border: none;
 }
 
+/* A panel has the width set by Nyxt. A line separates the panel from the
+ * page. */
+:root[nyxt] #browser > browser[nyxt-kind="panel"] {
+  flex: none;
+  min-width: 0;
+  border: none;
+}
+
+:root[nyxt] #browser > browser[nyxt-kind="panel"][nyxt-side="left"] {
+  border-inline-end: 1px solid var(--nyxt-border, currentColor);
+}
+
+:root[nyxt] #browser > browser[nyxt-kind="panel"][nyxt-side="right"] {
+  border-inline-start: 1px solid var(--nyxt-border, currentColor);
+}
+
 /* Pages in fullscreen also cover the Nyxt buffers. */
-:root[inDOMFullscreen] #nyxt-bottom {
+:root[inDOMFullscreen] :is(#nyxt-bottom, #browser > browser[nyxt-kind="panel"]) {
   display: none !important;
 }
 
@@ -80,6 +97,13 @@
 
 :root[nyxt-theme] #nyxt-bottom {
   background-color: var(--nyxt-background);
+}
+
+/* Nyxt makes panels transparent, because other renderers blur the page
+ * behind a panel. Here a panel is beside the page, so the background of the
+ * theme is behind the panel. */
+:root[nyxt-theme] #browser > browser[nyxt-kind="panel"] {
+  background-color: var(--nyxt-background) !important;
 }
 
 /* Menus use the menu font of the system. Pages use that font as system-ui, so

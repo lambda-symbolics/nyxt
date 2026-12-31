@@ -626,9 +626,10 @@ export const NyxtBridge = {
 
   /**
    * Make a browser element in WIN for a status, message, prompt or panel
-   * buffer. KIND is the kind of the buffer. Return the browser element.
+   * buffer. KIND is the kind of the buffer. SIDE is "left" or "right" for a
+   * panel. Return the browser element.
    */
-  makeViewBrowser(win, kind) {
+  makeViewBrowser(win, kind, side) {
     const doc = win.document;
     const browser = doc.createXULElement("browser");
     browser.setAttribute("type", "content");
@@ -642,6 +643,10 @@ export const NyxtBridge = {
     // If the document is transparent, the background of the browser element
     // is visible.
     browser.setAttribute("transparent", "true");
+    if (kind === "panel") {
+      this.placePanel(win, browser, side);
+      return browser;
+    }
     browser.style.height = "0px";
     const bottom = doc.getElementById("nyxt-bottom");
     // The prompt is above the status buffer. The message buffer is at the
@@ -651,6 +656,52 @@ export const NyxtBridge = {
       child => order[child.getAttribute("nyxt-kind")] > order[kind]);
     bottom.insertBefore(browser, before ?? null);
     return browser;
+  },
+
+  /**
+   * Put the new panel BROWSER on SIDE of the page in WIN, next to the page.
+   * The command panels-arrange puts the panels in their order.
+   *
+   * Firefox sets the CSS order of the children of the box of the page. A
+   * panel gets the order of the page, so the panels and the page are shown in
+   * the order of the document.
+   */
+  placePanel(win, browser, side) {
+    const content = win.document.getElementById("tabbrowser-tabbox");
+    browser.setAttribute("nyxt-side", side === "right" ? "right" : "left");
+    browser.style.order = win.getComputedStyle(content).order;
+    content.parentNode.insertBefore(
+      browser, side === "right" ? content.nextSibling : content);
+  },
+
+  /**
+   * Send the load events of the view in ENTRY to Nyxt, as for the browsers of
+   * tabs.
+   */
+  watchView(entry) {
+    const browser = entry.browser;
+    const tabs = this.progressListener;
+    const listener = {
+      QueryInterface: ChromeUtils.generateQI([
+        "nsIWebProgressListener", "nsISupportsWeakReference",
+      ]),
+      onStateChange(webProgress, request, flags, status) {
+        tabs.onStateChange(browser, webProgress, request, flags, status);
+      },
+      onLocationChange(webProgress, request, location, flags) {
+        tabs.onLocationChange(browser, webProgress, request, location, flags);
+      },
+      onProgressChange() {},
+      onStatusChange() {},
+      onSecurityChange() {},
+      onContentBlockingEvent() {},
+    };
+    // The web progress holds a weak reference to the listener. The entry
+    // holds the strong reference.
+    entry.progressListener = listener;
+    browser.webProgress.addProgressListener(
+      listener,
+      Ci.nsIWebProgress.NOTIFY_STATE_WINDOW | Ci.nsIWebProgress.NOTIFY_LOCATION);
   },
 
   /**
@@ -1258,7 +1309,7 @@ export const NyxtBridge = {
       return (win && this.windowHandles.get(win)) ?? null;
     },
 
-    "buffer-make"({ kind, window, url, background, handle }) {
+    "buffer-make"({ kind, window, url, background, handle, side, width }) {
       if (handle && this.buffers.has(handle)) {
         throw new Error(`Buffer ${handle} exists`);
       }
@@ -1271,8 +1322,14 @@ export const NyxtBridge = {
         return this.register({ handle, kind, tab, browser: tab.linkedBrowser, window: win });
       }
       const win = this.window(window);
-      const browser = this.makeViewBrowser(win, kind);
+      const browser = this.makeViewBrowser(win, kind, side);
       const entry = { handle, kind, browser, window: win };
+      if (kind === "panel") {
+        // Nyxt can load the page of a panel before about:blank is loaded,
+        // so the load events are sent from the start.
+        browser.style.width = `${Math.max(0, width | 0)}px`;
+        this.watchView(entry);
+      }
       entry.ready = this.loadBlank(browser);
       return this.register(entry);
     },
@@ -1374,6 +1431,51 @@ export const NyxtBridge = {
     "buffer-set-height"({ buffer, height }) {
       const entry = this.buffer(buffer);
       entry.browser.style.height = `${Math.max(0, height | 0)}px`;
+      return null;
+    },
+
+    "panel-show"({ buffer, width }) {
+      const browser = this.buffer(buffer).browser;
+      browser.style.width = `${Math.max(0, width | 0)}px`;
+      browser.hidden = false;
+      return null;
+    },
+
+    /**
+     * Put the panels of WINDOW in order. LEFT is the list of the panels on
+     * the left, from the edge of the window to the page. RIGHT is the list
+     * of the panels on the right, from the page to the edge of the window.
+     */
+    "panels-arrange"({ window, left, right }) {
+      const win = this.window(window);
+      const content = win.document.getElementById("tabbrowser-tabbox");
+      const parent = content.parentNode;
+      // The panels on the left go before the page. The loop starts with the
+      // panel next to the page.
+      let next = content;
+      for (const handle of [...left].reverse()) {
+        const browser = this.buffer(handle).browser;
+        browser.setAttribute("nyxt-side", "left");
+        if (browser.nextSibling !== next) {
+          parent.moveBefore(browser, next);
+        }
+        next = browser;
+      }
+      // The panels on the right go after the page.
+      let previous = content;
+      for (const handle of right) {
+        const browser = this.buffer(handle).browser;
+        browser.setAttribute("nyxt-side", "right");
+        if (previous.nextSibling !== browser) {
+          parent.moveBefore(browser, previous.nextSibling);
+        }
+        previous = browser;
+      }
+      return null;
+    },
+
+    "panel-hide"({ buffer }) {
+      this.buffer(buffer).browser.hidden = true;
       return null;
     },
 
@@ -1505,6 +1607,22 @@ export const NyxtBridge = {
               transparent: browser.getAttribute("transparent"),
               background: win.getComputedStyle(browser).backgroundColor,
             })),
+          panels: [...win.document.querySelectorAll('browser[nyxt-kind="panel"]')].map(
+            browser => ({
+              buffer: this.browserHandles.get(browser) ?? null,
+              side: browser.getAttribute("nyxt-side"),
+              hidden: browser.hidden,
+              url: browser.currentURI?.spec ?? "",
+              rect: (r => [r.x, r.y, r.width, r.height])(browser.getBoundingClientRect()),
+            })),
+          // The children of the box that holds the page and the panels.
+          layout: [...win.document.getElementById("browser").children].map(child => ({
+            element: child.id || child.localName,
+            kind: child.getAttribute("nyxt-kind"),
+            order: win.getComputedStyle(child).order,
+            display: win.getComputedStyle(child).display,
+            rect: (r => [r.x, r.width])(child.getBoundingClientRect()),
+          })),
           theme: win.document.documentElement.getAttribute("nyxt-theme"),
           bottomBackground: win.getComputedStyle(
             win.document.getElementById("nyxt-bottom")).backgroundColor,
