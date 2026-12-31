@@ -810,6 +810,11 @@ to BUFFER to get the full list of modes."))
 - `:unloaded' for buffers that have not been loaded yet, like
   session-restored buffers, dead buffers or new buffers that haven't started the
   loading process yet.")
+   (load-when-shown-p
+    nil
+    :type boolean
+    :documentation "Whether `url' is loaded the first time the buffer is shown.
+The buffer stays `:unloaded' until then. See `load-when-shown'.")
    (buffer-load-hook
     (make-instance 'hook-url->url
                    :combination #'hooks:combine-composed-hook)

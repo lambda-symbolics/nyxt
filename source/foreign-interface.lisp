@@ -151,6 +151,7 @@ Key presses are delivered to that view."))
                                        :key #'buffer)))
           (ffi-window-set-buffer other-window (background-buffer) :focus nil)))
       (hooks:run-hook (window-set-buffer-hook window) window buffer)
+      (load-when-shown buffer)
       (when focus
         (setf (last-access buffer) (time:now)))
       (call-next-method)

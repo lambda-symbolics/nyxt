@@ -172,6 +172,17 @@ prompt buffer.")
     :export nil
     :initarg nil
     :documentation "Recursive lock serializing access to `history-vector'.")
+   (session-file
+    (make-instance 'session-file)
+    :type session-file
+    :documentation "A file to persist the open buffers across sessions.")
+   (restore-session-p
+    t
+    :type boolean
+    :documentation "Whether the buffers of the last session are opened at startup.
+Only the buffer that is shown loads its page at startup. The other buffers load
+their pages the first time they are shown. If true, the open buffers are written
+to `session-file' when they change.")
    (default-cookie-policy
     :no-third-party
     :type cookie-policy
@@ -357,7 +368,13 @@ idle, so it should do the job."
   (on-renderer-ready "finalize-startup"
     (window-make browser)
     (ensure-history-loaded browser)
-    (open-urls (or urls (list (default-new-buffer-url browser))))
+    (let ((restored (when (restore-session-p browser)
+                      (restore-session browser))))
+      (cond (urls (open-urls urls))
+            (restored (set-current-buffer restored))
+            (t (open-urls (list (default-new-buffer-url browser)))))
+      (when (restore-session-p browser)
+        (install-session-handlers browser)))
     (lpara:fulfill (slot-value browser 'startup-promise))
     (hooks:run-hook (after-startup-hook browser) browser)
     (funcall* (startup-error-reporter-function browser)))
