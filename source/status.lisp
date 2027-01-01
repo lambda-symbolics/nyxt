@@ -361,6 +361,9 @@ space.")
   "A status buffer is not one of the window's tabs."
   nil)
 
+(defmethod key-fallback-buffer ((buffer status-buffer))
+  (window-page-buffer buffer))
+
 (defmethod focus-beacon-buffer-p ((buffer status-buffer))
   t)
 
