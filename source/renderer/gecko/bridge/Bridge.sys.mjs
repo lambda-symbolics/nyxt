@@ -100,6 +100,24 @@ const MODIFIER_KEYS = new Set([
 ]);
 
 /**
+ * The commands of the Firefox keys that stay active in Nyxt windows. These
+ * keys only act on the page or on the element that has the focus. The other
+ * keys of the main key set of Firefox are disabled, because they open, close
+ * or select tabs and windows, or show parts of the Firefox interface that Nyxt
+ * hides. Keys marked as internal only label menu items, so they are left as
+ * they are.
+ */
+const KEPT_KEY_COMMANDS = new Set([
+  "cmd_delete", "cmd_handleBackspace", "cmd_handleShiftBackspace",
+  "cmd_find", "cmd_findAgain", "cmd_findPrevious", "cmd_findSelection",
+  "Browser:Stop", "Browser:Reload", "Browser:ReloadSkipCache",
+  "Browser:Back", "Browser:Forward",
+  "cmd_fullZoomEnlarge", "cmd_fullZoomReduce", "cmd_fullZoomReset",
+  "View:FullScreen", "View:PictureInPicture", "View:ReaderView", "View:PageInfo",
+  "Browser:SavePage", "cmd_print", "cmd_toggleMute", "cmd_switchTextDirection",
+]);
+
+/**
  * A map from the DOM mouse button numbers to the X11 button numbers. Nyxt
  * uses the X11 numbers in key names such as button1.
  */
@@ -552,7 +570,18 @@ export const NyxtBridge = {
     }
     // Nyxt shows the link under the pointer in the message buffer.
     win.XULBrowserWindow.setOverLink = url => this.onOverLink(win, url);
+    this.disableFirefoxKeys(win);
     return handle;
+  },
+
+  /** Disable the keys of the main key set of WIN that are not kept. */
+  disableFirefoxKeys(win) {
+    for (const key of win.document.querySelectorAll("#mainKeyset > key")) {
+      if (key.getAttribute("internal") !== "true"
+          && !KEPT_KEY_COMMANDS.has(key.getAttribute("command"))) {
+        key.setAttribute("disabled", "true");
+      }
+    }
   },
 
   windowClosed(win, handle) {
