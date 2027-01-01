@@ -1356,6 +1356,10 @@ show the first buffer."
          (unless (field message "background")
            (run-thread "tab-open"
              (set-current-buffer buffer)))))
+      ("tab-selected"
+       (when-let ((buffer (event-buffer message)))
+         (run-thread "tab-selected"
+           (set-current-buffer buffer))))
       ("tab-closed"
        (when-let ((buffer (handle-buffer (field message "buffer"))))
          (remhash (field message "buffer") *buffers*)

@@ -270,7 +270,7 @@ export const NyxtBridge = {
    */
   buffers: new Map(),
   browserHandles: new WeakMap(),
-  /** A counter that is non-zero while the bridge itself opens, moves or closes tabs. */
+  /** A counter that is non-zero while the bridge itself opens, moves, selects or closes tabs. */
   internal: 0,
   /** True while makeTab opens a tab for Nyxt. */
   expectTab: false,
@@ -552,6 +552,8 @@ export const NyxtBridge = {
       "TabOpen", event => this.onTabOpen(win, event));
     win.gBrowser.tabContainer.addEventListener(
       "TabClose", event => this.onTabClose(win, event));
+    win.gBrowser.tabContainer.addEventListener(
+      "TabSelect", event => this.onTabSelect(win, event));
     win.gBrowser.addTabsProgressListener(this.progressListener);
     // Nyxt sets the window title.
     win.gBrowser.updateTitlebar = function () {};
@@ -1100,6 +1102,22 @@ export const NyxtBridge = {
     });
   },
 
+  /**
+   * Report a tab selected by Firefox, such as the tab of a link opened in a
+   * new tab. The tabs selected by the bridge are not reported. A tab selected
+   * because the selected tab is closed is not reported either, because Nyxt
+   * chooses the next buffer itself.
+   */
+  onTabSelect(win, event) {
+    if (this.internal > 0 || this.expectTab || event.detail?.previousTab?.closing) {
+      return;
+    }
+    const handle = this.browserHandles.get(event.target.linkedBrowser);
+    if (handle) {
+      this.sendEvent("tab-selected", { buffer: handle, window: this.windowHandles.get(win) });
+    }
+  },
+
   onTabClose(win, event) {
     const tab = event.target;
     const handle = this.browserHandles.get(tab.linkedBrowser);
@@ -1284,10 +1302,10 @@ export const NyxtBridge = {
       if (windowOf(entry.tab) !== win) {
         this.moveTab(entry, win, true);
       }
-      win.gBrowser.selectedTab = entry.tab;
-      // Remove the tabs of this window that are not Nyxt buffers.
       this.internal++;
       try {
+        win.gBrowser.selectedTab = entry.tab;
+        // Remove the tabs of this window that are not Nyxt buffers.
         for (const tab of [...win.gBrowser.tabs]) {
           if (tab.hasAttribute("nyxt-unowned") && tab !== entry.tab) {
             win.gBrowser.removeTab(tab, { animate: false, skipPermitUnload: true });
@@ -1447,7 +1465,12 @@ export const NyxtBridge = {
       const entry = this.buffer(buffer);
       const win = windowOf(entry.browser);
       if (entry.kind === "page" && win.gBrowser.selectedTab !== entry.tab) {
-        win.gBrowser.selectedTab = entry.tab;
+        this.internal++;
+        try {
+          win.gBrowser.selectedTab = entry.tab;
+        } finally {
+          this.internal--;
+        }
       }
       entry.browser.focus();
       return null;
