@@ -1244,23 +1244,27 @@ Return non-nil if Nyxt consumed the scroll."
       ("scroll" (scroll buffer message))
       (_ nil))))
 
-(defvar *last-input* nil
-  "The last input request from Firefox. It is kept for debugging.")
+(defvar *recent-inputs* '()
+  "A list of the last input requests from Firefox, newest first.
+Each element is a list of the time of the answer, the request and T if Nyxt
+consumed the input. The list is kept for debugging.")
+
+(defvar *recent-inputs-limit* 32
+  "The number of input requests kept in `*recent-inputs*'.")
 
 (defun handle-inputs (connection)
   "Answer the input requests from Firefox over CONNECTION until the connection
 is closed."
   (loop for message = (lparallel.queue:pop-queue *inputs*)
         until (eq message :stop)
-        do (setf *last-input* message)
-           (answer connection
-                   (field message "id")
-                   (if (handler-case (handle-input message)
-                         (error (condition)
-                           (log:warn "Input error: ~a" condition)
-                           nil))
-                       t
-                       :false))))
+        do (let ((consumed (handler-case (handle-input message)
+                             (error (condition)
+                               (log:warn "Input error: ~a" condition)
+                               nil))))
+             (answer connection (field message "id") (if consumed t :false))
+             (push (list (time:now) message (and consumed t)) *recent-inputs*)
+             (when (> (length *recent-inputs*) *recent-inputs-limit*)
+               (setf *recent-inputs* (subseq *recent-inputs* 0 *recent-inputs-limit*))))))
 
 ;;; Events
 
