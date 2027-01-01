@@ -122,6 +122,18 @@ Filled at startup from `web-extension-paths' and the web-extensions data directo
   (:metaclass user-class)
   (:documentation "CEF browser class."))
 
+(-> chromium-user-agent-product () (or null string))
+(defun chromium-user-agent-product ()
+  "Return the product of the Chromium user agent followed by the product token
+of Nyxt, such as \"Chrome/150.0.0.0 Nyxt/5.4.0\". See `user-agent-product'.
+Return NIL if libcef is not loaded or does not export cef_version_info."
+  (when-let ((function (cffi:foreign-symbol-pointer "cef_version_info")))
+    ;; Entry 4 is the major version of Chromium. The user agent of Chromium
+    ;; contains only the major version.
+    (format nil "Chrome/~a.0.0.0 ~a"
+            (cffi:foreign-funcall-pointer function () :int 4 :int)
+            (user-agent-product))))
+
 (-> install-window-icon () (values boolean &optional))
 (defun install-window-icon ()
   "Give CEF Nyxt's icons so a running window is not drawn with Chromium's logo.
@@ -310,6 +322,16 @@ This is the expanded `download-directory'."
             (append (cef:launch-options interface) '("--class=nyxt"))))
     (cef:set-window-class "nyxt")
     (install-window-icon)
+    ;; The switch replaces the product in the user agent of Chromium. A user
+    ;; agent in INTERFACE takes precedence over the switch. libcef is loaded
+    ;; by `cef:set-window-class'.
+    (unless (some (lambda (option)
+                    (and (stringp option) (search "--user-agent-product" option)))
+                  (cef:launch-options interface))
+      (when-let ((product (chromium-user-agent-product)))
+        (setf (cef:launch-options interface)
+              (append (cef:launch-options interface)
+                      (list (format nil "--user-agent-product=~a" product))))))
     (configure-web-extensions browser interface)
     (setf (cef:launch-options interface)
           (add-csv-switch

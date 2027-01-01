@@ -61,6 +61,11 @@ Example:
   :documentation "Nyxt version.
 Can be overridden via NYXT_VERSION environment variable.")
 
+(export-always 'user-agent-product)
+(defun user-agent-product ()
+  "Return the product token of Nyxt for user agents, such as \"Nyxt/5.4.0\"."
+  (format nil "Nyxt/~a" +version+))
+
 (export-always '+latest-version-url+)
 (alex:define-constant +latest-version-url+
     "https://nyxt-browser.com/version"

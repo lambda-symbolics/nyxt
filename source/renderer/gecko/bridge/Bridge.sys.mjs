@@ -93,6 +93,17 @@ function readTheme() {
   }
 }
 
+/**
+ * Return the product token of Nyxt in the environment variable
+ * NYXT_GECKO_USER_AGENT_PRODUCT, such as "Nyxt/5.4.0", or null.
+ */
+function readUserAgentProduct() {
+  if (!Services.env.exists("NYXT_GECKO_USER_AGENT_PRODUCT")) {
+    return null;
+  }
+  return Services.env.get("NYXT_GECKO_USER_AGENT_PRODUCT") || null;
+}
+
 const MODIFIER_KEYS = new Set([
   "Alt", "AltGraph", "CapsLock", "Control", "Fn", "FnLock", "Hyper", "Meta",
   "NumLock", "OS", "ScrollLock", "Shift", "Super", "Symbol", "SymbolLock",
@@ -290,11 +301,21 @@ export const NyxtBridge = {
   /** The Nyxt theme, or null. See readTheme. */
   theme: null,
 
+  /** The product token of Nyxt, or null. See readUserAgentProduct. */
+  userAgentProduct: null,
+
   startup(socketPath) {
     this.socketPath = socketPath;
     this.theme = readTheme();
     if (this.theme) {
       this.setThemePreferences(this.theme);
+    }
+    // The user agent is set at profile-after-change, because the HTTP
+    // handler must not start before the profile is ready. No window is open
+    // at that time.
+    this.userAgentProduct = readUserAgentProduct();
+    if (this.userAgentProduct) {
+      Services.obs.addObserver(this, "profile-after-change");
     }
     Services.obs.addObserver(this, "browser-window-before-show");
     ChromeUtils.registerWindowActor("Nyxt", {
@@ -307,11 +328,35 @@ export const NyxtBridge = {
   },
 
   observe(subject, topic) {
-    if (topic === "browser-window-before-show") {
+    if (topic === "profile-after-change") {
+      Services.obs.removeObserver(this, "profile-after-change");
+      this.setUserAgent(this.userAgentProduct);
+    } else if (topic === "browser-window-before-show") {
       this.styleWindow(subject);
     } else if (topic === "browser-delayed-startup-finished") {
       this.windowStarted(subject);
     }
+  },
+
+  /* User agent. */
+
+  /**
+   * Set the default value of general.useragent.override to the user agent of
+   * Firefox followed by PRODUCT, such as "Nyxt/5.4.0". The user agent is sent
+   * in the HTTP requests and is the value of navigator.userAgent. A value of
+   * the preference in the profile takes precedence. Default values are not
+   * saved in the profile. Therefore the product is not added twice after a
+   * restart.
+   */
+  setUserAgent(product) {
+    const name = "general.useragent.override";
+    if (Services.prefs.prefHasUserValue(name)) {
+      return;
+    }
+    const http = Cc["@mozilla.org/network/protocol;1?name=http"]
+          .getService(Ci.nsIHttpProtocolHandler);
+    Services.prefs.getDefaultBranch("")
+      .setStringPref(name, `${http.userAgent} ${product}`);
   },
 
   /* Theme. */

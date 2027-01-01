@@ -518,7 +518,14 @@ response.  The BODY is wrapped with `with-protect'."
       (setf (webkit:webkit-settings-enable-resizable-text-areas settings) t
             (webkit:webkit-settings-enable-developer-extras settings) t
             (webkit:webkit-settings-enable-page-cache settings) t
-            (webkit:webkit-settings-enable-encrypted-media settings) t)))
+            (webkit:webkit-settings-enable-encrypted-media settings) t)
+      ;; Related views share their settings. Therefore the user agent can
+      ;; already contain the product.
+      (let ((user-agent (webkit:webkit-settings-user-agent settings))
+            (product (user-agent-product)))
+        (when (and user-agent (not (search product user-agent)))
+          (setf (webkit:webkit-settings-user-agent settings)
+                (format nil "~a ~a" user-agent product))))))
   view)
 
 (defun restrict-auxiliary-context-menu (context-menu)

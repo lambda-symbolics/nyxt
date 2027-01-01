@@ -372,7 +372,9 @@ is set.")
 (defun launch-firefox (browser path)
   "Start Firefox for BROWSER.
 Pass PATH to the bridge in the environment variable NYXT_GECKO_SOCKET. Pass
-the theme of BROWSER in the environment variable NYXT_GECKO_THEME."
+the theme of BROWSER in the environment variable NYXT_GECKO_THEME. Pass the
+product token of Nyxt, see `user-agent-product', in the environment variable
+NYXT_GECKO_USER_AGENT_PRODUCT."
   (let ((profile (profile-directory browser))
         (log (firefox-log browser)))
     (ensure-directories-exist profile :mode #o700)
@@ -388,9 +390,12 @@ the theme of BROWSER in the environment variable NYXT_GECKO_THEME."
                    (firefox-arguments browser))
            :environment (list* (format nil "NYXT_GECKO_SOCKET=~a" path)
                                (format nil "NYXT_GECKO_THEME=~a" (theme-json (theme browser)))
+                               (format nil "NYXT_GECKO_USER_AGENT_PRODUCT=~a"
+                                       (user-agent-product))
                                (remove-if (lambda (entry)
                                             (or (str:starts-with-p "NYXT_GECKO_SOCKET=" entry)
-                                                (str:starts-with-p "NYXT_GECKO_THEME=" entry)))
+                                                (str:starts-with-p "NYXT_GECKO_THEME=" entry)
+                                                (str:starts-with-p "NYXT_GECKO_USER_AGENT_PRODUCT=" entry)))
                                           (sb-ext:posix-environ)))
            :search nil
            :wait nil
