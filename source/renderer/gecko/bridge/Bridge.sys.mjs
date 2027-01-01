@@ -640,6 +640,9 @@ export const NyxtBridge = {
     browser.setAttribute("nodefaultsrc", "true");
     browser.setAttribute("messagemanagergroup", "nyxt-views");
     browser.setAttribute("nyxt-kind", kind);
+    // The Tab key does not move the focus into a Nyxt view. The views take
+    // the focus if they are clicked or focused by Nyxt.
+    browser.setAttribute("tabindex", "-1");
     // If the document is transparent, the background of the browser element
     // is visible.
     browser.setAttribute("transparent", "true");
