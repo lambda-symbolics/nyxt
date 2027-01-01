@@ -10,13 +10,16 @@
 
 (define-test focus-buffer-bindings ()
   (assert-eq 'focus-buffer-left
-             (mode-keyscheme-binding 'nyxt:base-mode keyscheme:default "shift-left"))
+             (mode-keyscheme-binding 'nyxt:base-mode keyscheme:default "C-M-left"))
   (assert-eq 'focus-buffer-right
-             (mode-keyscheme-binding 'nyxt:base-mode keyscheme:cua "shift-right"))
+             (mode-keyscheme-binding 'nyxt:base-mode keyscheme:cua "C-M-right"))
   (assert-eq 'focus-buffer-up
-             (mode-keyscheme-binding 'nyxt:base-mode keyscheme:emacs "shift-up"))
+             (mode-keyscheme-binding 'nyxt:base-mode keyscheme:emacs "C-M-up"))
   (assert-eq 'focus-buffer-down
-             (mode-keyscheme-binding 'nyxt:base-mode keyscheme:vi-normal "shift-down"))
+             (mode-keyscheme-binding 'nyxt:base-mode keyscheme:vi-normal "C-M-down"))
+  ;; Shift and an arrow key select text in pages.
+  (assert-false (mode-keyscheme-binding 'nyxt:base-mode keyscheme:cua "shift-down"))
+  (assert-false (mode-keyscheme-binding 'nyxt:base-mode keyscheme:emacs "shift-left"))
   (assert-eq 'focus-buffer-up
              (mode-keyscheme-binding 'nyxt:focus-move-mode keyscheme:cua "C-M-up"))
   (assert-eq 'focus-buffer-down

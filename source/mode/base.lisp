@@ -19,10 +19,12 @@ This mode is a good candidate to be passed to `make-buffer'."
        "C-tab" 'switch-buffer-next
        "C-T" 'reopen-buffer
        "C-t" 'make-buffer-focus
-       "shift-left" 'focus-buffer-left
-       "shift-right" 'focus-buffer-right
-       "shift-up" 'focus-buffer-up
-       "shift-down" 'focus-buffer-down
+       ;; Shift and an arrow key select text in pages, so the focus moves
+       ;; on Control, Alt and an arrow key.
+       "C-M-left" 'focus-buffer-left
+       "C-M-right" 'focus-buffer-right
+       "C-M-up" 'focus-buffer-up
+       "C-M-down" 'focus-buffer-down
        "C-M-space" 'flash-focused-buffer
        "f1 r" 'manual
        "f1 t" 'tutorial
