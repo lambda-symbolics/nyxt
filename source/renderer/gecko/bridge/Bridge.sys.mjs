@@ -298,6 +298,12 @@ export const NyxtBridge = {
   /** A map from windows to the text input processors used to dispatch held keys. */
   inputProcessors: new WeakMap(),
 
+  /**
+   * A map from windows to true if the Control key is down in the window, as
+   * given by the last key event.
+   */
+  controlDown: new WeakMap(),
+
   /** The Nyxt theme, or null. See readTheme. */
   theme: null,
 
@@ -585,6 +591,9 @@ export const NyxtBridge = {
     for (const tab of win.gBrowser.tabs) {
       tab.setAttribute("nyxt-unowned", "true");
     }
+    win.addEventListener("keydown", event => this.noteControl(win, event), true);
+    win.addEventListener("keyup", event => this.noteControl(win, event), true);
+    win.addEventListener("deactivate", () => this.controlDown.delete(win));
     win.addEventListener("keydown", event => this.onKeyDown(win, event), true);
     win.addEventListener("mousedown", event => this.onMouseDown(win, event), true);
     win.addEventListener("wheel", event => this.onWheel(win, event),
@@ -1035,10 +1044,27 @@ export const NyxtBridge = {
     this.button(win, event, handle, button);
   },
 
+  /**
+   * Record in controlDown whether the Control key is down in WIN after the key
+   * event EVENT. Held keys that are dispatched again are skipped, because
+   * their modifiers are from the time of the original key.
+   */
+  noteControl(win, event) {
+    if (event.isTrusted && !this.replaying) {
+      this.controlDown.set(win, event.ctrlKey);
+    }
+  },
+
   onWheel(win, event) {
     // Wheel events that have no modifier scroll the page. Only wheel events
     // that have a modifier can match Nyxt bindings, such as C-button4.
     if (!event.isTrusted || !(event.ctrlKey || event.altKey || event.metaKey)) {
+      return;
+    }
+    // Gecko sends a touchpad pinch as wheel events that have the Control
+    // modifier, although the Control key is up. These events are left to
+    // Gecko, which zooms the page as in Firefox.
+    if (event.ctrlKey && !this.controlDown.get(win)) {
       return;
     }
     const target = event.originalTarget;
