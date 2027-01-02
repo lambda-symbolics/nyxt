@@ -42,7 +42,11 @@ space.")
    (glyph-right (gethash "right.svg" *static-data*))
    (glyph-reload (gethash "reload.svg" *static-data*))
    (glyph-lambda (gethash "lambda.svg" *static-data*))
-   (glyph-plus (gethash "plus.svg" *static-data*))
+   (glyph-plus
+    "+"
+    :documentation "The text or the SVG markup of the new buffer button. The
+default is the plus of the font, which has the size of the × of the close
+buttons of the tabs.")
    (glyph-nosave (gethash "nosave.svg" *static-data*))
    (style
     (theme:themed-css (theme *browser*)
@@ -149,6 +153,10 @@ space.")
         :border-radius ,(theme:corner-radius theme:theme "7px")
         :color ,theme:on-background-color
         :cursor "pointer")
+      `("#new-buffer"
+        :font-size ,theme:small-font-size
+        :font-weight "400"
+        :line-height "16px")
       `("#controls svg, #new-buffer svg"
         :display "block"
         :flex "none"
@@ -283,13 +291,11 @@ space.")
         :font-size ,theme:small-font-size
         :font-weight "400"
         :line-height "16px"
-        :cursor "pointer"
-        :transform "translateY(1.5px)")
+        :cursor "pointer")
       '(".tab-close::before"
         :content "×"
         :display "block"
-        :line-height "1"
-        :transform "translateY(-1px)")
+        :line-height "1")
       `(".tab-close:hover"
         :background-color ,theme:secondary-color
         :color ,theme:on-secondary-color)
